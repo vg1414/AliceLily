@@ -202,31 +202,49 @@ function voicePhrases(){
   [5,6].forEach(function(lv){CONTENT[lv].sentences.forEach(function(s){add('Meningar nivå '+lv,s.text,cap(s.text)+'.')})});
   VOICE_NUMBERS.forEach(function(w,i){add('Tal',String(i),w)});
   ['plus','minus','gånger','är lika med','plus hur många blir'].forEach(function(w){add('Matteord',w,w)});
+  // Större mattebitar så att tonfallet blir naturligt: "sju plus" → "fem" → "är lika med tolv".
+  // Intervallen följer makeMathTask (nivå 5 och 6) nedan.
+  function range(a,b,fn){for(var i=a;i<=b;i++)fn(i)}
+  range(1,12,function(i){add('Mattebitar',i+' plus',VOICE_NUMBERS[i]+' plus')});
+  range(3,20,function(i){add('Mattebitar',i+' minus',VOICE_NUMBERS[i]+' minus')});
+  range(2,4,function(i){add('Mattebitar',i+' gånger',VOICE_NUMBERS[i]+' gånger')});
+  range(2,9,function(i){add('Mattebitar',i+' plus hur många blir',VOICE_NUMBERS[i]+' plus hur många blir')});
+  range(1,20,function(i){add('Mattebitar','är lika med '+i,'är lika med '+VOICE_NUMBERS[i])});
   return list;
 }
 
-// Vilka ljudbitar behövs för en text? Hel fras om den finns, annars delas den vid talen
-// (mattetal). Returnerar null om någon bit saknas – då pratar webbläsaren i stället.
+// Vilka ljudbitar behövs för en text? Hela frasen om den finns, annars så långa bitar som möjligt
+// från vänster: "7 plus 5 är lika med 12" → "7 plus", "5", "är lika med 12" (och saknas de större
+// bitarna används de små: "7", "plus" …). Returnerar null om något saknas – då pratar webbläsaren.
 function voiceClips(text){
-  var have=typeof VOICE_FILES!=='undefined'?VOICE_FILES:{},k=voiceKey(text);
-  if(have[k])return [k];
-  var parts=String(text).split(/(\d+)/).map(function(p){return voiceKey(p)}).filter(Boolean);
-  if(parts.length<2)return null;
-  for(var i=0;i<parts.length;i++)if(!have[parts[i]])return null;
-  return parts;
+  var have=typeof VOICE_FILES!=='undefined'?VOICE_FILES:{},w=String(text).trim().split(/\s+/),out=[],i=0;
+  while(i<w.length){
+    for(var j=w.length;j>i;j--){var k=voiceKey(w.slice(i,j).join(' '));if(have[k]){out.push(k);break}}
+    if(j===i)return null;
+    i=j;
+  }
+  return out.length?out:null;
 }
 
 // Uppspelningskö: varje anrop blir ett "jobb" med en eller flera ljudbitar som spelas i följd.
-var voiceQ=[],voiceEl=null,voiceBusy=false;
+// Ljudspelarna sparas i voiceCache och laddas i förväg, så att nästa bit ligger redo direkt
+// när den förra tar slut (annars blir det en laddningspaus mellan varje bit i ett mattetal).
+var voiceQ=[],voiceEl=null,voiceBusy=false,voiceCache={};
+function voiceAudio(k){
+  var a=voiceCache[k];
+  if(!a){a=new Audio('audio/'+k+'.mp3');a.preload='auto';try{a.load()}catch(e){}voiceCache[k]=a}
+  return a;
+}
 function voiceNext(){
   var job=voiceQ[0];
   if(!job){voiceBusy=false;voiceEl=null;return}
   voiceBusy=true;
   if(!job.clips.length){voiceQ.shift();if(job.onDone)setTimeout(job.onDone,400);voiceNext();return}
-  var a=new Audio('audio/'+job.clips.shift()+'.mp3');voiceEl=a;
-  a.onended=voiceNext;
-  a.onerror=function(){job.clips=[];voiceNext()}; // trasig fil → hoppa över, men spelet fortsätter
-  var p=a.play();if(p&&p.catch)p.catch(function(){if(voiceEl===a)a.onerror()});
+  var a=voiceAudio(job.clips.shift());voiceEl=a;
+  try{a.currentTime=0}catch(e){}
+  a.onended=function(){a.onended=a.onerror=null;voiceNext()};
+  a.onerror=function(){a.onended=a.onerror=null;job.clips=[];voiceNext()}; // trasig fil → hoppa över, men spelet fortsätter
+  var p=a.play();if(p&&p.catch)p.catch(function(){if(voiceEl===a&&a.onerror)a.onerror()});
 }
 // Stoppa allt som låter. Avbrutna jobb får ändå sin onDone så att spelet inte fastnar.
 function voiceStop(){
@@ -243,7 +261,11 @@ function speakText(text,rate,onDone,pitch){
   if(!text){if(onDone)onDone();return}
   var now=Date.now();if(now-lastSpeakTime>500)voiceStop();lastSpeakTime=now;
   var clips=pitch?null:voiceClips(text);
-  if(clips){voiceQ.push({clips:clips,onDone:onDone});if(!voiceBusy)voiceNext();return}
+  if(clips){
+    clips.forEach(voiceAudio); // börja ladda alla bitar direkt
+    voiceQ.push({clips:clips,onDone:onDone});
+    if(!voiceBusy)voiceNext();return;
+  }
   if(!('speechSynthesis' in window)){if(onDone)onDone();return}
   try{
     var u=new SpeechSynthesisUtterance(String(text).replace(/^ljud /,'').toLowerCase());

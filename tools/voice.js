@@ -16,6 +16,17 @@ const VOICE_ID = '2z4pujvcLHrr5ilDhLnD'; // Karin
 const MODEL = 'eleven_v4';              // bara ljud från den här modellen används
 // Ljud som ska klippas: filnamn → hur stor del av början som behålls (0.5 = första halvan)
 const TRIM = { aa: 0.5 };               // Å – konstigt ljud på slutet
+// ffmpeg klipper bort tystnaden i början och slutet av varje ljud (annars blir mattetal,
+// som spelas som flera bitar i följd, långsamma). Saknas ffmpeg hoppas steget över.
+const FFMPEG = [process.env.FFMPEG, 'C:/Users/David/Downloads/ffmpeg-5.1.2-essentials_build/ffmpeg-5.1.2-essentials_build/bin/ffmpeg.exe']
+  .find(f => f && fs.existsSync(f));
+const trimmedFile = path.join(audioDir, 'trimmed.json'); // ljud som redan fått tystnaden bortklippt
+
+// Ljud som klipps ut ur ett annat ljud i stället för att spelas in för sig:
+// filnamn → [källfil, sekund där klippet börjar]. "ko" lät engelskt ensamt men bra i "Se en ko."
+// (0,6 s = i pausen när munnen stängs före k:et)
+const EXTRACT = { ko: ['se-en-ko', 0.6] };
+
 // Ljud där version 2 (den andra varianten ElevenLabs gör varje gång) lät bäst
 const VERSION2 = { 'ljud-tttt': 1 };
 
@@ -27,6 +38,7 @@ const norm = t => String(t).toLowerCase().replace(/[!?.,]/g, '').replace(/\s+/g,
 
 fs.mkdirSync(audioDir, { recursive: true });
 const sourcesFile = path.join(audioDir, 'sources.json'); // vilken historikpost varje fil kom från
+const trimmed = new Set(fs.existsSync(path.join(root, 'audio', 'trimmed.json')) ? JSON.parse(fs.readFileSync(path.join(root, 'audio', 'trimmed.json'), 'utf8')) : []);
 const sources = fs.existsSync(sourcesFile) ? JSON.parse(fs.readFileSync(sourcesFile, 'utf8')) : {};
 
 async function main() {
@@ -69,25 +81,121 @@ async function download(key) {
     if (!byText[norm(t)]) byText[norm(t)] = it;
   }
   const normCount = {}; phrases.forEach(p => normCount[norm(p.say)] = (normCount[norm(p.say)] || 0) + 1);
+
+  // Flera fraser i en generering: en fras per rad/stycke. Varje rad blir en egen kandidat
+  // som klipps ut ur det långa ljudet (se cutBatch). Den nyaste – enskild eller i en sats – vinner.
+  const inBatch = {};
+  for (const it of mine) {
+    const lines = textOf(it).split('\n').map(l => l.trim()).filter(l => l && !isTag(l));
+    if (lines.length < 2) continue;
+    lines.forEach((l, idx) => { if (!inBatch[l]) inBatch[l] = { it, idx, n: lines.length }; });
+  }
+  const batchAudio = {}; // historik-id → lista med utklippta bitar (hämtas en gång per sats)
+
   let fetched = 0;
   for (const p of phrases) {
-    const it = (VERSION2[p.key] && byExact2[p.say]) || byExact[p.say] || (normCount[norm(p.say)] === 1 ? byText[norm(p.say)] : null);
+    if (EXTRACT[p.key]) continue; // görs i extractClips
+    let it = (VERSION2[p.key] && byExact2[p.say]) || byExact[p.say] || (normCount[norm(p.say)] === 1 ? byText[norm(p.say)] : null);
+    const b = inBatch[p.say];
+    const useBatch = b && (!it || b.it.date_unix > it.date_unix);
+    if (useBatch) it = b.it;
+    const src = it && it.history_item_id + (useBatch ? '#' + b.idx : '') + (TRIM[p.key] ? '@' + TRIM[p.key] : '');
     const file = path.join(audioDir, p.key + '.mp3');
-    if (!it || (sources[p.key] === it.history_item_id + (TRIM[p.key] ? '@' + TRIM[p.key] : '') && fs.existsSync(file))) continue;
-    const res = await fetch(`https://api.elevenlabs.io/v1/history/${it.history_item_id}/audio`, { headers: { 'xi-api-key': key } });
-    if (!res.ok) { console.error(`${p.say}: kunde inte hämtas (${res.status})`); continue; }
-    let buf = Buffer.from(await res.arrayBuffer());
+    if (!it || (sources[p.key] === src && fs.existsSync(file))) continue;
+    let buf;
+    if (useBatch) {
+      if (!(it.history_item_id in batchAudio)) batchAudio[it.history_item_id] = await cutBatch(key, it, b.n);
+      const parts = batchAudio[it.history_item_id];
+      if (!parts) continue;
+      buf = parts[b.idx];
+    } else {
+      const res = await fetch(`https://api.elevenlabs.io/v1/history/${it.history_item_id}/audio`, { headers: { 'xi-api-key': key } });
+      if (!res.ok) { console.error(`${p.say}: kunde inte hämtas (${res.status})`); continue; }
+      buf = Buffer.from(await res.arrayBuffer());
+    }
     buf = trimMp3(buf, TRIM[p.key] || 1); // tar alltid bort ID3-etiketten (~17 KB) och klipper vid behov
     fs.writeFileSync(file, buf);
-    sources[p.key] = it.history_item_id + (TRIM[p.key] ? '@' + TRIM[p.key] : '');
+    trimmed.delete(p.key); // ny fil → tystnaden ska klippas igen
+    sources[p.key] = src;
     console.log(`  ✓ ${p.say}`);
     fetched++;
   }
   fs.writeFileSync(sourcesFile, JSON.stringify(sources, null, 1));
-  const unknown = Object.keys(byText).filter(t => !phrases.some(p => norm(p.say) === t));
+  const multi = new Set(mine.filter(it => textOf(it).includes('\n')).map(it => norm(textOf(it)))); // satser räknas inte
+  const unknown = Object.keys(byText).filter(t => !phrases.some(p => norm(p.say) === t) && !multi.has(t));
   console.log(`\nHämtade ${fetched} nya ljud.`);
   if (unknown.length) console.log(`(${unknown.length} saker i historiken matchade ingen fras, t.ex. "${unknown[0]}" – kolla stavningen om det var meningen)`);
 }
+
+// Klipp isär ett ljud med flera fraser (en per rad).
+// 1) ElevenLabs tidsstämplar (alignment) säger ungefär var varje rad slutar och nästa börjar.
+// 2) ffmpeg letar upp alla pauser i ljudet.
+// 3) Vid varje skarv väljs pausen som bäst överlappar området mellan raderna – inte den längsta
+//    pausen, för Karin kan göra en längre tankepaus inne i en fras (t.ex. före "ett").
+// Klippet läggs mitt i den valda pausen. Returnerar en mp3-buffer per fras, eller null.
+async function cutBatch(key, it, n) {
+  if (!FFMPEG) { console.error('ffmpeg behövs för att klippa isär flera fraser – hoppar över.'); return null; }
+  const { execFileSync } = require('child_process');
+  const head = { headers: { 'xi-api-key': key } };
+  const res = await fetch(`https://api.elevenlabs.io/v1/history/${it.history_item_id}/audio`, head);
+  const info = await (await fetch(`https://api.elevenlabs.io/v1/history/${it.history_item_id}`, head)).json();
+  if (!res.ok) { console.error(`Satsen kunde inte hämtas (${res.status})`); return null; }
+  const tmp = path.join(audioDir, '_sats.mp3');
+  fs.writeFileSync(tmp, Buffer.from(await res.arrayBuffer()));
+  const log = require('child_process').spawnSync(FFMPEG, ['-i', tmp, '-af', 'silencedetect=noise=-40dB:d=0.08', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const dur = +(log.match(/Duration: (\d+):(\d+):([\d.]+)/) || []).slice(1).reduce((s, v, i) => s + v * [3600, 60, 1][i], 0);
+  const starts = [...log.matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]);
+  const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
+  const gaps = starts.map((s, i) => ({ s, e: ends[i] ?? dur })).filter(g => g.s > 0.05 && g.e < dur - 0.05);
+
+  // A) Med [lång paus] mellan raderna är skarvarna mycket längre (~0,7–1,1 s) än alla pauser inne
+  //    i en fras (tt-ljud, tankepauser ≤ ~0,3 s). Finns exakt rätt antal långa pauser används de.
+  const long = gaps.filter(g => g.e - g.s >= 0.45);
+  let cuts;
+  if (long.length === n - 1) cuts = long.map(g => (g.s + g.e) / 2);
+  else {
+    // B) Annars: tidsstämplarna (alignment) pekar ut ungefär var varje rad slutar och nästa börjar,
+    //    och pausen som överlappar det området mest väljs.
+    const al = info.alignments && info.alignments.alignment, lines = [];
+    if (al) {
+      let cur = null;
+      al.characters.forEach((c, i) => {
+        const t = al.character_start_times_seconds[i];
+        if (c === '\n') { if (cur) { cur.end = t; lines.push(cur); cur = null; } return; }
+        if (!cur) cur = { text: '', start: t, end: t };
+        cur.text += c;
+      });
+      if (cur) lines.push(cur);
+    }
+    const real = lines.filter(l => l.text.trim() && !isTag(l.text.trim()));
+    if (real.length === n) {
+      cuts = real.slice(1).map((l, i) => {
+        const a = real[i].end, b = l.start;
+        let best = null, bestOv = 0;
+        for (const g of gaps) {
+          const ov = Math.min(g.e, b + 0.15) - Math.max(g.s, a - 0.15);
+          if (ov > bestOv) { bestOv = ov; best = g; }
+        }
+        return best ? (best.s + best.e) / 2 : (a + b) / 2;
+      });
+      console.log(`  (satsen saknar tydliga långa pauser – klipper efter tidsstämplarna, lyssna gärna så att det blev rätt)`);
+    } else {
+      console.error(`  Satsen "${textOf0(it)}…" har ${n} rader men gick inte att dela – lägg [lång paus] mellan raderna.`);
+      fs.unlinkSync(tmp); return null;
+    }
+  }
+  const bounds = [0, ...cuts, dur], parts = [];
+  for (let i = 0; i < n; i++) {
+    const out = path.join(audioDir, `_sats${i}.mp3`);
+    execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', tmp, '-ss', String(bounds[i]), '-to', String(bounds[i + 1]), '-ac', '1', '-b:a', '64k', out]);
+    parts.push(fs.readFileSync(out)); fs.unlinkSync(out);
+  }
+  fs.unlinkSync(tmp);
+  console.log(`  ✂ klippte isär en sats med ${n} fraser`);
+  return parts;
+}
+const isTag = l => /^\[[^\]]*\]$/.test(l); // en rad som bara är en tagg, t.ex. [lång paus]
+const textOf0 = it => (it.text || (it.dialogue || []).map(d => d.text).join(' ')).split('\n')[0];
 
 // Klipp en mp3: behåll de första `keep` (0–1) av ljudramarna. En mp3 är en följd av små ramar
 // (~26 ms var) som var och en börjar med ett sidhuvud som talar om hur lång ramen är.
@@ -119,8 +227,44 @@ function stripOld() {
   }
 }
 
+// Klipp tystnad: behåll 0,03 s före första ljudet och 0,08 s efter det sista.
+// Tricket med areverse: silenceremove tar bara bort tystnad i början, så filen vänds,
+// klipps i "början" (= slutet) och vänds tillbaka. Sparas som 64 kbit/s mono – räcker gott för tal.
+function trimSilence() {
+  if (!FFMPEG) { console.log('(ffmpeg saknas – tystnaden klipps inte)'); return; }
+  const { execFileSync } = require('child_process');
+  const af = 'silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.03,areverse,' +
+             'silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.08,areverse';
+  let n = 0;
+  for (const p of phrases) {
+    const file = path.join(audioDir, p.key + '.mp3'), tmp = file + '.tmp.mp3';
+    if (trimmed.has(p.key) || !fs.existsSync(file)) continue;
+    try {
+      execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', file, '-af', af, '-ac', '1', '-b:a', '64k', '-map_metadata', '-1', '-id3v2_version', '0', tmp]);
+      fs.renameSync(tmp, file); trimmed.add(p.key); n++;
+    } catch (e) { console.error(`  kunde inte klippa tystnad i ${p.key}.mp3`); try { fs.unlinkSync(tmp); } catch (_) {} }
+  }
+  fs.writeFileSync(trimmedFile, JSON.stringify([...trimmed].sort()));
+  if (n) console.log(`Klippte tystnad i ${n} ljud.`);
+}
+
+// Klipp ut ljud ur andra ljud (EXTRACT). Görs om när källfilen är nyare än den utklippta.
+function extractClips() {
+  if (!FFMPEG) return;
+  const { execFileSync } = require('child_process');
+  for (const [k, [from, start]] of Object.entries(EXTRACT)) {
+    const src = path.join(audioDir, from + '.mp3'), out = path.join(audioDir, k + '.mp3');
+    if (!fs.existsSync(src) || (fs.existsSync(out) && sources[k] === 'ur:' + from && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs)) continue;
+    execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', src, '-ss', String(start), '-ac', '1', '-b:a', '64k', out]);
+    sources[k] = 'ur:' + from; trimmed.delete(k);
+    console.log(`  ✂ klippte ut ${k}.mp3 ur ${from}.mp3`);
+  }
+}
+
 function writeOutputs() {
   stripOld();
+  extractClips();
+  trimSilence();
   fs.writeFileSync(sourcesFile, JSON.stringify(sources, null, 1));
   const done = phrases.filter(p => fs.existsSync(path.join(audioDir, p.key + '.mp3')));
   const files = {}; done.forEach(p => files[p.key] = 1);
@@ -140,7 +284,9 @@ h2{font-size:1.05rem;margin:22px 0 8px;color:#5b42c9}
 .p{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:5px 0;background:#fff;border:1px solid #e3def2;border-radius:10px;cursor:pointer;font-size:1.05rem}
 .p:hover{border-color:#7c5cff}.p.done{opacity:.45;background:#f1fbf3;border-color:#bfe5c6}.p.done .say{text-decoration:line-through}
 .p .st{width:1.4em;text-align:center}.p .say{flex:1;font-weight:600}.p .k{color:#999;font-size:.8rem}
-.p.copied{outline:3px solid #7c5cff}.p.made:not(.done){background:#fffbe6;border-color:#f0dc8a}
+.p.copied{outline:3px solid #7c5cff}
+.all{margin:0 0 6px;padding:7px 12px;border-radius:8px;border:1px solid #7c5cff;background:#f1edff;color:#5b42c9;font-weight:600;cursor:pointer}
+.all.copied{background:#7c5cff;color:#fff}.p.made:not(.done){background:#fffbe6;border-color:#f0dc8a}
 label{font-size:.9rem;color:#444}
 footer{margin:32px 0 8px;text-align:center;font-size:.75rem;color:#aaa}
 </style>
@@ -151,7 +297,12 @@ Kör sedan <code>node tools/voice.js</code> så hämtas ljuden. 🟡 = kopierad 
 `;
   let group = '';
   for (const p of phrases) {
-    if (p.group !== group) { group = p.group; html += `<h2>${esc(group)}</h2>\n`; }
+    if (p.group !== group) {
+      group = p.group;
+      const missing = phrases.filter(q => q.group === group && !files[q.key]).map(q => q.say);
+      html += `<h2>${esc(group)}</h2>\n`;
+      if (missing.length > 1) html += `<button class="all" data-all="${esc(missing.join('\n\n[lång paus]\n\n')).replace(/"/g, '&quot;')}">📋 Kopiera alla ${missing.length} som saknas (med paus emellan)</button>\n`;
+    }
     const ok = !!files[p.key];
     html += `<div class="p${ok ? ' done' : ''}" data-say="${esc(p.say).replace(/"/g, '&quot;')}"><span class="st">${ok ? '✅' : '⬜'}</span><span class="say">${esc(p.say)}</span><span class="k">${p.key}.mp3</span></div>\n`;
   }
@@ -166,6 +317,11 @@ function apply(){all.forEach(function(el){if(el.classList.contains('done'))el.st
 hide.onchange=function(){try{localStorage.setItem('hideDone',hide.checked?'1':'0')}catch(e){}apply()};apply();
 var made={};try{made=JSON.parse(localStorage.getItem('made')||'{}')}catch(e){}
 all.forEach(function(el){if(made[el.dataset.say]&&!el.classList.contains('done')){el.classList.add('made');el.querySelector('.st').textContent='🟡'}});
+document.querySelectorAll('.all').forEach(function(b){b.onclick=function(){
+  navigator.clipboard.writeText(b.dataset.all);
+  document.querySelectorAll('.copied').forEach(function(c){c.classList.remove('copied')});
+  b.classList.add('copied');
+}});
 all.forEach(function(el){el.onclick=function(){
   navigator.clipboard.writeText(el.dataset.say);
   made[el.dataset.say]=1;try{localStorage.setItem('made',JSON.stringify(made))}catch(e){}
