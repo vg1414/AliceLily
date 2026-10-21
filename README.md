@@ -30,15 +30,17 @@ Alla ord, meningar, mattetal och födelsedagar finns i `content.js` och delas av
 
 ## Rösten (Karin från ElevenLabs)
 
-Allt appen säger finns som små mp3-filer i `audio/`. `audio/voices.js` listar vilka som finns och `speakText` i `content.js` spelar dem (annars webbläsarens röst). Mattetal byggs av bitar: "7" → "plus" → "5" → "är lika med" → "12".
+Allt appen säger finns som små mp3-filer i `audio/` (~2,3 MB, 236 fraser). `audio/voices.js` listar vilka som finns och `speakText` i `content.js` spelar dem – saknas ett ljud pratar webbläsaren i stället. Mattetal byggs av så stora bitar som möjligt så att tonfallet blir naturligt: "7 plus 5 är lika med 12" spelas som "sju plus" → "fem" → "är lika med tolv". Nästa bit laddas medan den förra spelas, så det blir inga pauser emellan.
 
 Gratisnivån hos ElevenLabs får inte använda Karin via API, så ljuden görs för hand på webbplatsen och hämtas sedan från historiken:
 
-1. `node tools/voice.js` – skapar checklistan `tools/fraser.html` (klicka på en fras för att kopiera den)
-2. På elevenlabs.io → *Text till tal*: rösten **Karin**, modellen **Eleven v4**, språk **Svenska**, hastighet ~0,9. Klistra in frasen och generera
-3. `node tools/voice.js` igen – hämtar ljuden, tar bort onödig ID3-data och uppdaterar `audio/voices.js`
+1. `node tools/voice.js` – skapar checklistan `tools/fraser.html`. Klicka på en fras för att kopiera den, eller på **📋 Kopiera alla som saknas** för att få en hel grupp med `[lång paus]` mellan fraserna
+2. På elevenlabs.io → *Text till tal*: rösten **Karin**, modellen **Eleven v4**, språk **Svenska**. Klistra in och generera
+3. `node tools/voice.js` igen – hämtar ljuden, klipper isär satser i de långa pauserna, klipper bort tystnad i början och slutet (ffmpeg) och uppdaterar `audio/voices.js`
 
-API-nyckeln ligger i `elevenlabs.env` (laddas aldrig upp, se `.gitignore`) och behöver behörigheten *Historik – läs*. Ord som uttalas fel får en specialstavning i `content.js` (`VOICE_SPELL`, `VOICE_LETTERS`, `VOICE_SOUNDS`). I `tools/voice.js` finns `TRIM` (klipp ljud) och `VERSION2` (använd ElevenLabs andra variant). Lägger man till ord i `content.js` dyker de upp i checklistan automatiskt.
+Den senast genererade versionen av en fras vinner alltid, så det går att göra om enstaka fraser. API-nyckeln ligger i `elevenlabs.env` (laddas aldrig upp, se `.gitignore`) och behöver behörigheten *Historik – läs*. ffmpeg behövs för att klippa (sökvägen står i `tools/voice.js`, eller sätt miljövariabeln `FFMPEG`).
+
+Ord som uttalas fel får en specialstavning i `content.js` (`VOICE_SPELL`, `VOICE_LETTERS`, `VOICE_SOUNDS`). I `tools/voice.js` finns `TRIM` (behåll bara början av ett ljud), `VERSION2` (använd ElevenLabs andra variant) och `EXTRACT` (klipp ut ett ord ur ett annat ljud – t.ex. KO ur "Se en ko."). Lägger man till ord eller meningar i `content.js` dyker de upp i checklistan automatiskt.
 
 ## Teknik
 

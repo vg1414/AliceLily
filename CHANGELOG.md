@@ -1,5 +1,12 @@
 # Ändringslogg
 
+## 2026-10-21
+- Karins röst är klar: alla 236 fraser är inspelade – ord, meningar och mattetal pratar nu också med Karin i alla teman
+- Mattetal spelas med större bitar ("sju plus" → "fem" → "är lika med tolv") så att tonfallet blir naturligt, och nästa bit laddas i förväg så att det inte blir pauser emellan
+- Ljuden har fått tystnaden i början och slutet bortklippt och sparas i 64 kbit/s mono (mindre filer, snabbare uppspelning)
+- `tools/voice.js` kan klippa isär en generering med många fraser (åtskilda med `[lång paus]`) och klippa ut ett ord ur ett annat ljud (KO tas ur "Se en ko.")
+- Service worker v6 så att plattorna hämtar de nya ljuden
+
 ## 2026-10-09
 - Ny röst: inspelade ljud med Karin (ElevenLabs) i alla fyra teman. Klart än så länge: hälsningar, alla bokstavsnamn och bokstavsljud samt matteorden. Det som inte är inspelat (tal, ord, meningar) pratar webbläsarens röst som förut. Robbo i Turbo behåller robotrösten
 - Gemensam talfunktion `speakText` i `content.js` i stället för en kopia per tema. Mattetal spelas upp som byggbitar
