@@ -291,3 +291,115 @@ function toggleLetterSound(){
   renderLetterToggle();
   if(targetLetter)speakText(letterSay(targetLetter),0.6); // lyssna direkt hur det låter nu
 }
+
+// ---------- "?" längst ner: vem som gjort appen och var rösten kommer ifrån ----------
+// Varje tema har en .made-by-ruta i hörnet. Den byts mot ett litet "?" (färg och plats från temat).
+// Trycker man på det glider en ruta upp nerifrån. Den stängs genom att man sveper ner den
+// (rutan följer fingret, stängs vid långt eller snabbt drag, fjädrar tillbaka annars)
+// eller trycker/sveper på den mörka ytan utanför.
+if(typeof document!=='undefined')(function(){
+  var css='.made-by.info{pointer-events:auto;cursor:pointer;width:1.9em;height:1.9em;border-radius:50%;border:1.5px solid currentColor;'+
+    'display:flex;align-items:center;justify-content:center;font-size:.75rem;padding:0;background:none;font-family:inherit}'+
+    '#info-bg{position:fixed;inset:0;z-index:99990;background:rgba(10,8,25,.45);opacity:0;transition:opacity .25s;touch-action:none}'+
+    '#info-bg.open{opacity:1}'+
+    '#info-sheet{position:fixed;left:50%;bottom:0;z-index:99991;width:min(420px,92vw);transform:translate(-50%,110%);'+
+    'transition:transform .32s cubic-bezier(.2,.9,.3,1.1);background:#fff;color:#2a2340;border-radius:22px 22px 0 0;'+
+    'padding:10px 24px max(22px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);text-align:center;'+
+    'font-family:Nunito,Fredoka,sans-serif;touch-action:none}'+
+    '#info-sheet.open{transform:translate(-50%,0)}#info-sheet.drag{transition:none}'+
+    '#info-sheet .grip{width:44px;height:5px;border-radius:3px;background:#d6d0e6;margin:0 auto 14px}'+
+    '#info-sheet p{margin:6px 0;font-size:1rem;font-weight:700}#info-sheet small{color:#8a83a0;font-weight:600}';
+  function setup(){
+    var mb=document.querySelector('.made-by');if(!mb)return;
+    var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+    mb.textContent='?';mb.classList.add('info');mb.setAttribute('role','button');mb.setAttribute('aria-label','Om appen');
+    var bg=document.createElement('div');bg.id='info-bg';
+    var sh=document.createElement('div');sh.id='info-sheet';
+    sh.innerHTML='<div class="grip"></div><p>Made by: David Hefner</p><p>Röst: Karin från ElevenLabs</p><small>elevenlabs.io</small>';
+    function open(){document.body.appendChild(bg);document.body.appendChild(sh);void sh.offsetWidth;bg.classList.add('open');sh.classList.add('open')}
+    function close(){bg.classList.remove('open');sh.classList.remove('open','drag');sh.style.transform='';
+      setTimeout(function(){if(!sh.classList.contains('open')){bg.remove();sh.remove()}},320)}
+    mb.addEventListener('click',open);
+    bg.addEventListener('pointerdown',close); // tryck eller svep utanför stänger
+    // svep ner för att stänga
+    var y0=0,t0=0,dy=0,down=false;
+    sh.addEventListener('pointerdown',function(e){down=true;y0=e.clientY;t0=Date.now();dy=0;sh.classList.add('drag');try{sh.setPointerCapture(e.pointerId)}catch(_){}});
+    sh.addEventListener('pointermove',function(e){if(!down)return;dy=Math.max(0,e.clientY-y0);sh.style.transform='translate(-50%,'+dy+'px)';bg.style.opacity=String(Math.max(0,1-dy/300))});
+    function up(){if(!down)return;down=false;sh.classList.remove('drag');bg.style.opacity='';
+      var fast=dy/Math.max(1,Date.now()-t0)>0.5;
+      if(dy>80||(fast&&dy>20))close();else sh.style.transform=''; // långt eller snabbt drag stänger, annars fjädrar den tillbaka
+    }
+    sh.addEventListener('pointerup',up);sh.addEventListener('pointercancel',up);
+  }
+  if(document.body)setup();else document.addEventListener('DOMContentLoaded',setup);
+})();
+
+// ---------- Få plats på mobilen ----------
+// Temana är byggda för surfplattor (600–800 px höga). En mobil i liggande läge är bara 300–430 px,
+// och då kan delar av en skärm hamna under kanten. Därför:
+// 1) iPhone förstorar annars texten automatiskt i liggande läge – det stängs av.
+// 2) Efter att en skärm ritats upp mäts om något sticker ut. Gör det det krymps hela skärmen
+//    (CSS scale) lika mycket åt alla håll tills allt får plats. Skärmen får samtidigt en
+//    större "låtsasyta" (bredd/höjd delat med skalan) så att den fortfarande fyller hela fönstret.
+//    På surfplattor får allt plats och då händer ingenting.
+if(typeof document!=='undefined')(function(){
+  var st=document.createElement('style');
+  st.textContent='html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'+
+    '#fit-probe{position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none}';
+  document.head.appendChild(st);
+  var probe,current=null,scale=1,pending=false,full=false;
+
+  // Hur långt ner/åt höger går innehållet, utan att räkna med animationer (offsetTop i stället
+  // för getBoundingClientRect – annars skulle inflygande animationer räknas som att något sticker ut)
+  function extent(scr){
+    var maxB=0,maxR=0,els=scr.getElementsByTagName('*');
+    for(var i=0;i<els.length;i++){
+      var e=els[i];if(!e.offsetParent||!e.offsetHeight)continue;
+      var t=0,l=0,n=e;
+      while(n&&n!==scr){t+=n.offsetTop;l+=n.offsetLeft;n=n.offsetParent}
+      if(n!==scr)continue; // fast positionerade saker (t.ex. konfetti) räknas inte
+      maxB=Math.max(maxB,t+e.offsetHeight);maxR=Math.max(maxR,l+e.offsetWidth);
+    }
+    return {b:maxB,r:maxR};
+  }
+  var natW=0,natH=0; // skärmens egen storlek innan krympning
+  function apply(scr,s){
+    scale=s;
+    // CSS-egenskapen scale (inte transform) – så krockar den inte med temans egna animationer,
+    // t.ex. Pappers inflygning som slutar med transform:none och ligger kvar
+    if(s>=1){scr.style.scale=scr.style.transformOrigin=scr.style.width=scr.style.height=scr.style.right=scr.style.bottom='';return}
+    scr.style.transformOrigin='0 0';scr.style.scale=String(s);
+    scr.style.right=scr.style.bottom='auto';
+    scr.style.width=(natW/s)+'px';scr.style.height=(natH/s)+'px';
+  }
+  function fit(){
+    pending=false;
+    var scr=document.querySelector('.screen.active');if(!scr)return;
+    if(!probe){probe=document.createElement('div');probe.id='fit-probe';document.body.appendChild(probe)}
+    if(scr!==current||full){if(current&&current!==scr)apply(current,1);current=scr;apply(scr,1);natW=scr.offsetWidth;natH=scr.offsetHeight}
+    full=false;
+    // Innehållet ska hålla sig innanför skärmens kant minus marginalen nertill/till höger (eller
+    // iPhones hemstreck om temat inte redan har marginal för det). Allt räknas i skärmens egna,
+    // okrympta mått: med skalan s är skärmen natH/s hög inuti, och marginalen krymper inte.
+    var cs=getComputedStyle(scr),padB=parseFloat(cs.paddingBottom)||0,padR=parseFloat(cs.paddingRight)||0,home=probe.offsetHeight||0;
+    for(var k=0;k<12;k++){
+      var x=extent(scr),pb=Math.max(padB,home/scale);
+      if(x.b<=natH/scale-pb+1&&x.r<=natW/scale-padR+1)break;
+      var need=Math.min(natH/(x.b+pb),natW/(x.r+padR));
+      apply(scr,Math.max(0.5,Math.min(scale*0.97,need)));
+      if(scale<=0.5)break;
+    }
+  }
+  function later(all){if(all)full=true;if(!pending){pending=true;requestAnimationFrame(fit)}}
+  function setup(){
+    var mo=new MutationObserver(function(list){
+      for(var i=0;i<list.length;i++)if(list[i].attributeName==='class'&&list[i].target.classList&&list[i].target.classList.contains('screen')){later(true);return}
+      later(false); // innehållet ändrades (ny uppgift, rätt svar …) – krymp mer om det behövs
+    });
+    document.querySelectorAll('.screen').forEach(function(s){mo.observe(s,{attributes:true,attributeFilter:['class'],childList:true,subtree:true,characterData:true})});
+    addEventListener('resize',function(){later(true)});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){later(true)});
+    later(true);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();

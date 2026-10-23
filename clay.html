@@ -343,7 +343,7 @@ body.in-game .made-by{display:none}
   </section>
 </div>
 
-<div class="made-by">Made by: David Hefner · Röst: ElevenLabs</div>
+<div class="made-by">Made by: David Hefner</div>
 <div id="fx"></div>
 
 <!-- Ord, meningar, födelsedagar, mattetal och temaväljare (delas av alla teman) -->
@@ -538,7 +538,6 @@ function selectProfile(key){
   document.body.setAttribute('data-profile',key);
   document.documentElement.style.setProperty('--accent',p.color);
   try{getAudioCtx().resume()}catch(e){}
-  if('speechSynthesis' in window){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance('hej');u.lang='sv-SE';u.volume=0;speechSynthesis.speak(u)}catch(e){}}
   showScreen('menu');
   if(isBirthday(key)){playStar();showConfetti('',true);scoreFloatUp('🎂 Grattis '+p.name+'!');setTimeout(function(){speakText('grattis på födelsedagen '+p.name,0.85)},600)}
   else setTimeout(function(){speakText('hej '+p.name,0.9)},300);
@@ -719,7 +718,8 @@ function initMathRound(){
   document.getElementById('math-hint').textContent=t.hint;
   var mp=document.getElementById('math-problem');mp.innerHTML=mathProblemHTML(t,false);mp.onclick=speakCurrentMath;
   var vis=document.getElementById('math-visual');vis.innerHTML='';vis.onclick=speakCurrentMath;
-  function group(n){var g=document.createElement('span');g.className='group';g.textContent=Array(n+1).join(emoji);return g}
+  // varje emoji i en egen span – annars kan raden inte brytas mellan vissa emojis (t.ex. ⭐) och spiller ut ur rutan
+  function group(n){var g=document.createElement('span');g.className='group';for(var i=0;i<n;i++){var s=document.createElement('span');s.textContent=emoji;g.appendChild(s)}return g}
   function sym(s){var o=document.createElement('span');o.className='op-symbol';o.textContent=s;return o}
   if(t.missing){
     vis.appendChild(group(t.a));vis.appendChild(sym('+'));

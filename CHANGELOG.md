@@ -1,5 +1,12 @@
 # Ändringslogg
 
+## 2026-10-23
+- Borttaget: webbläsarrösten sa ett extra "hej" (det gamla tricket för att väcka talmotorn på Android) precis före Karins hälsning
+- Matte: bilderna (🍎🍎🍎…) håller sig nu i sina rutor – varje emoji är en egen bit så att raden alltid kan brytas (vissa emojis, t.ex. ⭐, gick inte att bryta mellan)
+- Längst ner står nu bara ett litet "?". Trycker man på det glider en ruta upp med "Made by: David Hefner" och "Röst: Karin från ElevenLabs". Rutan stängs genom att svepa ner eller trycka utanför
+- Mobil: appen får plats på telefoner i liggande läge. iPhones automatiska textförstoring är avstängd och en gemensam funktion i `content.js` krymper skärmen när något annars skulle hamna utanför kanten (gör inget på surfplattor)
+- Service worker v7
+
 ## 2026-10-21
 - Karins röst är klar: alla 236 fraser är inspelade – ord, meningar och mattetal pratar nu också med Karin i alla teman
 - Mattetal spelas med större bitar ("sju plus" → "fem" → "är lika med tolv") så att tonfallet blir naturligt, och nästa bit laddas i förväg så att det inte blir pauser emellan
