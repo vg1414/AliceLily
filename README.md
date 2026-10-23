@@ -23,6 +23,8 @@ Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsare
 - **Poängsystem** – stjärnor/poäng per spelomgång, firande vid var tionde poäng
 - **Röst** – inspelade ljud med rösten Karin (ElevenLabs) för hälsningar, bokstäver, ord, meningar och tal. Saknas ett ljud pratar webbläsarens svenska röst i stället. Roboten Robbo i Turbo har kvar sin robotröst
 - **Offline** – service worker cachar appen
+- **Mobil** – på telefoner i liggande läge krymps skärmen automatiskt när den annars inte får plats (`content.js`)
+- **"?" längst ner** – visar vem som gjort appen och var rösten kommer ifrån
 
 ## Innehåll
 
