@@ -18,7 +18,8 @@ const MODEL = 'eleven_v4';              // bara ljud från den här modellen anv
 const TRIM = { aa: 0.5 };               // Å – konstigt ljud på slutet
 // ffmpeg klipper bort tystnaden i början och slutet av varje ljud (annars blir mattetal,
 // som spelas som flera bitar i följd, långsamma). Saknas ffmpeg hoppas steget över.
-const FFMPEG = [process.env.FFMPEG, 'C:/Users/David/Downloads/ffmpeg-5.1.2-essentials_build/ffmpeg-5.1.2-essentials_build/bin/ffmpeg.exe']
+// Letar i ordning: miljövariabeln FFMPEG, Davids dator (Windows), Pi:n (/usr/bin/ffmpeg).
+const FFMPEG = [process.env.FFMPEG, 'C:/Users/David/Downloads/ffmpeg-5.1.2-essentials_build/ffmpeg-5.1.2-essentials_build/bin/ffmpeg.exe', '/usr/bin/ffmpeg']
   .find(f => f && fs.existsSync(f));
 const trimmedFile = path.join(audioDir, 'trimmed.json'); // ljud som redan fått tystnaden bortklippt
 
