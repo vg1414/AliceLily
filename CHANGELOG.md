@@ -1,5 +1,8 @@
 # Ändringslogg
 
+## 2026-12-12
+- tools/voice.js hittar nu ffmpeg även på Raspberry Pi:n (/usr/bin/ffmpeg), så tystnaden klipps bort när skriptet körs där också
+
 ## 2026-10-23
 - Borttaget: webbläsarrösten sa ett extra "hej" (det gamla tricket för att väcka talmotorn på Android) precis före Karins hälsning
 - Matte: bilderna (🍎🍎🍎…) håller sig nu i sina rutor – varje emoji är en egen bit så att raden alltid kan brytas (vissa emojis, t.ex. ⭐, gick inte att bryta mellan)
