@@ -42,7 +42,9 @@ const EXTRACT = { ko: ['se-en-ko', 0.6] };
 // UsMaCHSoSRsmvHuUC4CL, andra varianten) lät bättre än det gamla "ooo". Tystnad bortklippt.
 // ljud-d = D-ljudet, utklippt ur början av Karins "delfin" (audio/delfin.mp3): 0,105 s från 0,01 s
 // (surret, smällen och en gnutta e), uttoning sista 0,02 s, +3,6 dB.
-const MANUAL = new Set(['ljud-pppp', 'ljud-b', 'ljud-k', 'ljud-tttt', 'o', 'ljud-ooo', 'ljud-d']);
+// ljud-g = G-ljudet, utklippt ur slutet av Karins "ägg" (audio/aegg.mp3): 0,135 s från 0,315 s
+// (strax före smällen), uttoning sista 0,04 s, +17,1 dB.
+const MANUAL = new Set(['ljud-pppp', 'ljud-b', 'ljud-k', 'ljud-tttt', 'o', 'ljud-ooo', 'ljud-d', 'ljud-g']);
 
 // Ljud där version 2 (den andra varianten ElevenLabs gör varje gång) lät bäst
 const VERSION2 = {}; // (ljud-tttt låg här förut, men är nu handgjort – se MANUAL)
