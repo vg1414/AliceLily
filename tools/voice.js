@@ -34,7 +34,9 @@ const EXTRACT = { ko: ['se-en-ko', 0.6] };
 // 0,16 s från 0,593 s (strax efter pausen när läpparna stängs), +16,7 dB och uttoning sista 0,06 s.
 // ljud-b = B-ljudet, utklippt ur Karins "bär" (audio/baer.mp3): 0,165 s från 0,01 s (surret, smällen
 // och en gnutta ä), uttoning sista 0,02 s, +6,3 dB.
-const MANUAL = new Set(['ljud-pppp', 'ljud-b']);
+// ljud-k = K-ljudet, utklippt ur slutet av Karins "bok" (audio/bok.mp3): 0,17 s från 0,505 s
+// (strax före smällen, efter pausen), uttoning sista 0,05 s, +9,2 dB.
+const MANUAL = new Set(['ljud-pppp', 'ljud-b', 'ljud-k']);
 
 // Ljud där version 2 (den andra varianten ElevenLabs gör varje gång) lät bäst
 const VERSION2 = { 'ljud-tttt': 1 };
