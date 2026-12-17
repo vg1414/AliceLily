@@ -6,6 +6,7 @@
 - Temabytet behåller förskoleläget, och service workern (v8) hittar appen offline även med `?forskola` i adressen
 - Karin har spelat in de 8 nya orden (OST, RIS, ELD, ÖGA, ÖRA, BÄR, UFO, VAL) – nu har alla 244 fraser hennes röst
 - P-ljudet (🗣️ Ljud) lät som "fff". Nu är det p-smällen utklippt ur Karins "stopp". `tools/voice.js` har fått listan `MANUAL` för handgjorda ljud som skriptet inte ska röra
+- D-ljudet (🗣️ Ljud) är nu utklippt ur början av Karins "delfin"
 - O (både namn och ljud) är ny: Karins "o" i stället för "ooo"
 - T-ljudet (🗣️ Ljud) är nu utklippt ur slutet av Karins "katt"
 - K-ljudet (🗣️ Ljud) är nu utklippt ur slutet av Karins "bok"
