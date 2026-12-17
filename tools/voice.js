@@ -28,6 +28,12 @@ const trimmedFile = path.join(audioDir, 'trimmed.json'); // ljud som redan fått
 // (0,6 s = i pausen när munnen stängs före k:et)
 const EXTRACT = { ko: ['se-en-ko', 0.6] };
 
+// Ljud som är handgjorda och aldrig ska hämtas om eller klippas av skriptet.
+// ljud-pppp = P-ljudet. "pppp", "p", "pö" och "puh" lät som f eller som bokstavsnamnet, så
+// p-smällen klipptes i stället ut ur ordet "stopp" (ElevenLabs-historiken ncOyksuPRo2JyA7Oxy3E):
+// 0,16 s från 0,593 s (strax efter pausen när läpparna stängs), +16,7 dB och uttoning sista 0,06 s.
+const MANUAL = new Set(['ljud-pppp']);
+
 // Ljud där version 2 (den andra varianten ElevenLabs gör varje gång) lät bäst
 const VERSION2 = { 'ljud-tttt': 1 };
 
@@ -95,7 +101,7 @@ async function download(key) {
 
   let fetched = 0;
   for (const p of phrases) {
-    if (EXTRACT[p.key]) continue; // görs i extractClips
+    if (EXTRACT[p.key] || MANUAL.has(p.key)) continue; // görs i extractClips / handgjort
     let it = (VERSION2[p.key] && byExact2[p.say]) || byExact[p.say] || (normCount[norm(p.say)] === 1 ? byText[norm(p.say)] : null);
     const b = inBatch[p.say];
     const useBatch = b && (!it || b.it.date_unix > it.date_unix);
@@ -239,7 +245,7 @@ function trimSilence() {
   let n = 0;
   for (const p of phrases) {
     const file = path.join(audioDir, p.key + '.mp3'), tmp = file + '.tmp.mp3';
-    if (trimmed.has(p.key) || !fs.existsSync(file)) continue;
+    if (trimmed.has(p.key) || MANUAL.has(p.key) || !fs.existsSync(file)) continue;
     try {
       execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', file, '-af', af, '-ac', '1', '-b:a', '64k', '-map_metadata', '-1', '-id3v2_version', '0', tmp]);
       fs.renameSync(tmp, file); trimmed.add(p.key); n++;

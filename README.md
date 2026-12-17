@@ -4,6 +4,21 @@ En läs-, skriv- och räkneapp för barn, byggd som en PWA som körs i liggande 
 
 **Live:** https://vg1414.github.io/AliceLily/
 
+**Förskolan Björnbäret:** https://vg1414.github.io/AliceLily/forskola/
+
+## Förskoleläge (Björnbäret)
+
+En egen adress för Lilys förskola (barn 4–6 år). Den skickar vidare till `index.html?forskola`, och `content.js` känner av `?forskola` och byter då:
+
+- Alice, Lily och Bo mot tre nivåknappar: **🐣 Liten (4 år)**, **🐰 Mellan (5 år)** och **🐻 Stor (6 år)**. Inga namn eller födelsedagar, och inga barnuppgifter sparas någonstans
+- Hälsningen blir "Hej kompis!" (Karin säger "Hej hej!") och inga födelsedagar firas
+- Appen heter **Björnbäret** när den läggs till på hemskärmen (`forskola/manifest.json`)
+- Temabytet behåller förskoleläget. Alla fyra teman fungerar
+
+**Nivå 4 (Liten)** finns bara i förskoleläget: ord med tre bokstäver som låter som de stavas (inga sje-/tje-ljud, inga dubbelbokstäver), bokstavsspel med tre knappar och färre bokstäver, plus upp till 5, och inget meningsspel. Mellan och Stor använder nivå 5 och 6. Hemmaversionen påverkas inte.
+
+**På iPad:** öppna länken i Safari → Dela → *Lägg till på hemskärmen*. Då öppnas appen utan adressfält. Safari kan inte låsa skärmen liggande, så hålls plattan stående visas "Vänd plattan!".
+
 ## Teman
 
 Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsaren), så varje surfplatta öppnar sitt eget senast valda tema.
@@ -24,7 +39,7 @@ Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsare
 - **Röst** – inspelade ljud med rösten Karin (ElevenLabs) för hälsningar, bokstäver, ord, meningar och tal. Saknas ett ljud pratar webbläsarens svenska röst i stället. Roboten Robbo i Turbo har kvar sin robotröst
 - **Offline** – service worker cachar appen
 - **Mobil** – på telefoner i liggande läge krymps skärmen automatiskt när den annars inte får plats (`content.js`)
-- **"?" längst ner** – visar vem som gjort appen och var rösten kommer ifrån
+- **"?" längst ner** – visar vem som gjort appen ("Skapad av: David Hefner") och var rösten kommer ifrån
 
 ## Innehåll
 
@@ -32,7 +47,7 @@ Alla ord, meningar, mattetal och födelsedagar finns i `content.js` och delas av
 
 ## Rösten (Karin från ElevenLabs)
 
-Allt appen säger finns som små mp3-filer i `audio/` (~2,3 MB, 236 fraser). `audio/voices.js` listar vilka som finns och `speakText` i `content.js` spelar dem – saknas ett ljud pratar webbläsaren i stället. Mattetal byggs av så stora bitar som möjligt så att tonfallet blir naturligt: "7 plus 5 är lika med 12" spelas som "sju plus" → "fem" → "är lika med tolv". Nästa bit laddas medan den förra spelas, så det blir inga pauser emellan.
+Allt appen säger finns som små mp3-filer i `audio/` (~2,3 MB, 244 fraser). `audio/voices.js` listar vilka som finns och `speakText` i `content.js` spelar dem – saknas ett ljud pratar webbläsaren i stället. Mattetal byggs av så stora bitar som möjligt så att tonfallet blir naturligt: "7 plus 5 är lika med 12" spelas som "sju plus" → "fem" → "är lika med tolv". Nästa bit laddas medan den förra spelas, så det blir inga pauser emellan.
 
 Gratisnivån hos ElevenLabs får inte använda Karin via API, så ljuden görs för hand på webbplatsen och hämtas sedan från historiken:
 

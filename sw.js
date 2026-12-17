@@ -1,4 +1,4 @@
-const CACHE_NAME = 'abc123-v7';
+const CACHE_NAME = 'abc123-v8';
 
 // Listan över inspelade röstljud (VOICE_FILES) – saknas den finns det inga ljud att spara än
 try { importScripts('audio/voices.js'); } catch (e) {}
@@ -13,7 +13,9 @@ const STATIC_ASSETS = [
   '/AliceLily/turbo.html',
   '/AliceLily/content.js',
   '/AliceLily/audio/voices.js',
-  '/AliceLily/manifest.json'
+  '/AliceLily/manifest.json',
+  '/AliceLily/forskola/',
+  '/AliceLily/forskola/manifest.json'
 ];
 
 // Install: cache core files
@@ -53,6 +55,6 @@ self.addEventListener('fetch', event => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true })) // index.html?forskola hittar index.html
   );
 });

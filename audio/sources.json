@@ -84,7 +84,7 @@
  "gaanger": "aWZ3I8nMar7Ujt8ZTV4R",
  "aer-lika-med": "vhDc0LVKzMV1oYleE9iC",
  "plus-hur-maanga-blir": "nLMCNeBJbwHbANdLZjlS",
- "ljud-pppp": "ZDAp62i27BITWccOx453",
+ "ljud-pppp": "ur:stopp ncOyksuPRo2JyA7Oxy3E (handgjort, se MANUAL i tools/voice.js)",
  "ljud-aeaeae": "cWrj34Fp9N6w229KbFOY",
  "ljud-vvvv": "wo2j25jtlTLJ1v4VvJ2Y",
  "ljud-kss": "DBJ3i16q1ylAtBuQ1IHy",
@@ -237,5 +237,13 @@
  "en-liten-mus": "DnQ1bAMA1bAsx8qfqqfd#8",
  "bollen-aer-rund": "DnQ1bAMA1bAsx8qfqqfd#9",
  "vi-leker-ute": "DnQ1bAMA1bAsx8qfqqfd#10",
- "apan-aer-glad": "DnQ1bAMA1bAsx8qfqqfd#11"
+ "apan-aer-glad": "DnQ1bAMA1bAsx8qfqqfd#11",
+ "ost": "V2IBOPIAAOeZXAX2oJ1o#0",
+ "ris": "V2IBOPIAAOeZXAX2oJ1o#1",
+ "eld": "V2IBOPIAAOeZXAX2oJ1o#2",
+ "oega": "V2IBOPIAAOeZXAX2oJ1o#3",
+ "oera": "V2IBOPIAAOeZXAX2oJ1o#4",
+ "baer": "V2IBOPIAAOeZXAX2oJ1o#5",
+ "ufo": "V2IBOPIAAOeZXAX2oJ1o#6",
+ "val": "V2IBOPIAAOeZXAX2oJ1o#7"
 }
