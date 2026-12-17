@@ -32,7 +32,9 @@ const EXTRACT = { ko: ['se-en-ko', 0.6] };
 // ljud-pppp = P-ljudet. "pppp", "p", "pö" och "puh" lät som f eller som bokstavsnamnet, så
 // p-smällen klipptes i stället ut ur ordet "stopp" (ElevenLabs-historiken ncOyksuPRo2JyA7Oxy3E):
 // 0,16 s från 0,593 s (strax efter pausen när läpparna stängs), +16,7 dB och uttoning sista 0,06 s.
-const MANUAL = new Set(['ljud-pppp']);
+// ljud-b = B-ljudet, utklippt ur Karins "bär" (audio/baer.mp3): 0,165 s från 0,01 s (surret, smällen
+// och en gnutta ä), uttoning sista 0,02 s, +6,3 dB.
+const MANUAL = new Set(['ljud-pppp', 'ljud-b']);
 
 // Ljud där version 2 (den andra varianten ElevenLabs gör varje gång) lät bäst
 const VERSION2 = { 'ljud-tttt': 1 };
