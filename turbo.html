@@ -291,6 +291,19 @@ body.in-game .made-by{display:none}
 .tp{padding:.4em .9em;border-radius:12px;font-weight:900;font-size:clamp(.82rem,2vh,1rem);--lift:4px;border-width:3px}
 .tp.on{--c:var(--yellow)}
 
+/* Startsidan liggande: allt samlas i övre delen så att staden (polisstationen, vulkanen) syns under korten */
+@media (orientation:landscape){
+  #screen-profiles{justify-content:flex-start;padding-top:2.4vh;padding-bottom:0;gap:clamp(8px,1.5vh,16px)}
+  #screen-profiles .title .row{font-size:clamp(1.8rem,min(7.5vh,7vw),4.6rem)}
+  #screen-profiles .sign{margin-top:clamp(6px,1.3vh,12px);font-size:clamp(.9rem,2.3vh,1.15rem)}
+  .profile-card{width:clamp(140px,17vw,200px);padding:clamp(8px,1.3vh,14px) 14px clamp(8px,1.2vh,12px);border-radius:24px}
+  .profile-card .avatar{width:clamp(64px,10.5vh,100px);height:clamp(64px,10.5vh,100px)}
+  .profile-card .acc{font-size:clamp(1.2rem,3.4vh,1.8rem)}
+  .profile-card .name{font-size:clamp(1.5rem,4.2vh,2.2rem)}
+  .profile-card .age{font-size:clamp(.8rem,1.9vh,1rem)}
+  #screen-profiles .theme-picker .tp{font-size:clamp(.75rem,1.7vh,.9rem)}
+}
+
 @media (orientation:portrait){
   .game-body.split{grid-template-columns:1fr;align-content:center}
   .ans{height:clamp(80px,14vh,150px)}
@@ -439,7 +452,7 @@ body.in-game .made-by{display:none}
   </section>
 </div>
 
-<div class="made-by">Made by: David Hefner</div>
+<div class="made-by">Skapad av: David Hefner</div>
 <div id="fx"></div>
 
 <!-- Ord, meningar, födelsedagar, mattetal och temaväljare (delas av alla teman) -->
@@ -537,7 +550,7 @@ function ding(){playNotes([[1568,.5],[2093,.7]],'sine',.12,.12)}
 // ===================== TAL =====================
 function initVoices(){if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()}}}
 // speakText (rösten) finns i content.js och delas av alla teman
-function speakLetter(letter){if(currentProfile&&level()===5)speakText(letterSay(letter),0.6)}
+function speakLetter(letter){if(currentProfile&&level()<=5)speakText(letterSay(letter),0.6)}
 function speakCurrentWord(){if(wordIdx<shuffledWords.length)speakText(shuffledWords[wordIdx].word,0.6)}
 function speakCurrentSentence(){if(readIdx<shuffledSentences.length)speakText(shuffledSentences[readIdx].text,0.7)}
 function speakCurrentMath(){if(mathTask)speakText(mathTask.say,0.7)}
@@ -967,14 +980,14 @@ function selectProfile(key){
   else setTimeout(function(){speakText('hej '+p.name,0.9)},300);
 }
 function setupMenu(){
-  var p=PROFILES[currentProfile],easy=level()===5;
+  var p=PROFILES[currentProfile],easy=level()<=5;
   document.getElementById('greet-av').innerHTML=robotHead(p.color);
   document.getElementById('menu-greeting').textContent='Hej '+p.name+'!';
   var items=document.getElementById('menu-items');items.innerHTML='';
   var modes=[];
   if(easy)modes.push({id:"letters",icon:"🔤",label:"Bokstäver",desc:"Lyssna och hitta rätt!",c:"#ff5a4e"});
   modes.push({id:"words",icon:"✏️",label:"Skriv ord",desc:easy?"Stava ord med bilder":"Stava svårare ord",c:"#ffd23f"});
-  modes.push({id:"read",icon:"📖",label:easy?"Läs meningar":"Skriv meningar",desc:easy?"Skriv av korta meningar":"Skriv av långa meningar",c:"#39d98a"});
+  if(level()>=5)modes.push({id:"read",icon:"📖",label:easy?"Läs meningar":"Skriv meningar",desc:easy?"Skriv av korta meningar":"Skriv av långa meningar",c:"#39d98a"});
   modes.push({id:"math",icon:"🔢",label:"Matte",desc:easy?"Plus med 1–5":"Plus, minus & gånger",c:"#3b82ff"});
   items.className='menu-items'+(modes.length===3?' three':'');
   modes.forEach(function(m,i){
@@ -1017,7 +1030,7 @@ function markWrong(btn){btn.style.animation='';restartAnim(btn,'wrong');setTimeo
 function initLetterRound(){
   var c=CONTENT[level()];
   letterLocked=false;letterFirstTry=true;targetLetter=pick(c.letters);renderLetterToggle();
-  var arr=[targetLetter];while(arr.length<4){var r=pick(c.letters);if(arr.indexOf(r)<0)arr.push(r)}
+  var arr=[targetLetter];while(arr.length<(c.choices||4)){var r=pick(c.letters);if(arr.indexOf(r)<0)arr.push(r)}
   var tl=document.getElementById('target-letter');tl.textContent=targetLetter;tl.style.color=key2color(currentProfile);
   document.getElementById('letter-feedback').style.display='none';
   renderStars('letter-stars','letter-score-num',letterScore);
@@ -1043,7 +1056,7 @@ function initWordRound(speakNow){
   document.getElementById('word-image').textContent=cur.hint;
   renderStars('word-stars','word-score-num',wordScore);
   document.getElementById('word-feedback').style.display='none';
-  document.getElementById('word-tap-hint').style.display=level()===5?'block':'none';
+  document.getElementById('word-tap-hint').style.display=level()<=5?'block':'none';
   renderWordSlots(cur.word);buildWordKeyboard(cur.word);
   if(speakNow)setTimeout(speakCurrentWord,350);
 }
@@ -1057,7 +1070,7 @@ function renderWordSlots(target){
 function qwertyRows(){return [["Q","W","E","R","T","Y","U","I","O","P","Å"],["A","S","D","F","G","H","J","K","L","Ö","Ä"],["Z","X","C","V","B","N","M"]]}
 function buildWordKeyboard(target){
   var c=CONTENT[level()],el=document.getElementById('word-keyboard');el.innerHTML='';
-  if(level()===5){
+  if(level()<=5){
     var keys=[];for(var i=0;i<target.length;i++)if(keys.indexOf(target[i])<0)keys.push(target[i]);
     var want=Math.min(8,target.length+4);while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
     var div=document.createElement('div');div.className='simple-kb';
@@ -1115,7 +1128,7 @@ function buildReadKeyboard(){
 function readKeyPress(key,e,btn){
   if(readLocked)return;playClick();if(key!==' ')speakLetter(key);
   var target=shuffledSentences[readIdx].text,n=readTyped+key;
-  if(level()===5){while(n.length<target.length&&target[n.length]===' ')n+=' '}
+  if(level()<=5){while(n.length<target.length&&target[n.length]===' ')n+=' '}
   if(target.indexOf(n)===0){
     readTyped=n;renderReadTyped();
     if(readTyped===target){
@@ -1185,7 +1198,7 @@ function renderReadTarget(){
   el.classList.toggle('hidden-text',hidden);
   btn.style.display=level()>=6?'':'none';
   btn.textContent=sentenceHidden()?'👁️ Visa texten':'🙈 Dölj texten';
-  document.getElementById('read-hint-text').textContent=level()===5?'Skriv av meningen (mellanslag kommer av sig själv):':(hidden?'Lyssna och skriv meningen:':'Skriv av meningen:');
+  document.getElementById('read-hint-text').textContent=level()<=5?'Skriv av meningen (mellanslag kommer av sig själv):':(hidden?'Lyssna och skriv meningen:':'Skriv av meningen:');
 }
 function toggleHideSentence(){
   try{localStorage.setItem(hideKey(),sentenceHidden()?'0':'1')}catch(e){}

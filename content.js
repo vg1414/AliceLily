@@ -8,8 +8,52 @@
 var THEMES={classic:'index.html',paper:'paper.html',clay:'clay.html',turbo:'turbo.html'};
 function setTheme(t){
   try{localStorage.setItem('abcTheme',t)}catch(e){}
-  if(THEMES[t]&&location.pathname.indexOf(THEMES[t])<0)location.href=THEMES[t];
+  // location.search (t.ex. "?forskola") följer med, så att förskoleläget finns kvar efter temabytet
+  if(THEMES[t]&&location.pathname.indexOf(THEMES[t])<0)location.href=THEMES[t]+location.search;
 }
+
+// ---------- Förskoleläge (Björnbäret) ----------
+// Öppnas appen via /AliceLily/forskola/ hamnar man på index.html?forskola. Då:
+// - byts Alice, Lily och Bo mot tre nivåknappar: Liten (4 år), Mellan (5 år) och Stor (6 år).
+//   Internt används samma tre profiler (bo/lily/alice) så att temanas färger och figurer finns kvar,
+//   men de har inga namn och inga födelsedagar.
+// - hälsar appen "Hej kompis!" och firar inga födelsedagar.
+// - heter appen Björnbäret när den läggs till på hemskärmen (egen manifest-fil i forskola/).
+// Inga barns namn sparas någonstans.
+var PRESCHOOL=typeof location!=='undefined'&&/[?&]forskola\b/.test(location.search);
+var PRESCHOOL_LEVELS={bo:{level:4,label:'Liten',age:'4 år',emoji:'🐣'},lily:{level:5,label:'Mellan',age:'5 år',emoji:'🐰'},alice:{level:6,label:'Stor',age:'6 år',emoji:'🐻'}};
+if(PRESCHOOL&&typeof document!=='undefined')(function(){
+  document.title='Björnbäret';
+  var m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.setAttribute('content','Björnbäret');
+  var l=document.querySelector('link[rel="manifest"]');if(l)l.setAttribute('href','forskola/manifest.json');
+  function setup(){
+    if(typeof PROFILES==='undefined')return;
+    ['bo','lily','alice'].forEach(function(k){
+      var info=PRESCHOOL_LEVELS[k],p=PROFILES[k];
+      if(p){p.name='kompis';p.emoji=info.emoji}
+      var btn=document.querySelector('[onclick="selectProfile(\''+k+'\')"]');if(!btn)return;
+      var n=btn.querySelector('.name'),a=document.getElementById('age-'+k),ic=btn.querySelector('.orb,.badge span,.acc');
+      if(n)n.textContent=info.label;
+      if(a)a.textContent=info.age;
+      if(ic)ic.textContent=info.emoji;
+      btn.parentNode.appendChild(btn); // ordningen blir Liten, Mellan, Stor
+    });
+    document.querySelectorAll('.back-chip').forEach(function(b){b.textContent='← Byt nivå'});
+    // Menyn för Liten: temana skriver texterna för nivå 5, så de byts mot det som gäller på nivå 4
+    var orig=window.setupMenu;
+    if(orig)window.setupMenu=function(){
+      orig.apply(this,arguments);
+      if(level()!==4)return;
+      var txt={words:'Korta ord med tre bokstäver',math:'Räkna upp till 5'};
+      document.querySelectorAll('#menu-items > *').forEach(function(b){
+        var d=b.querySelector('.desc'),t=b.textContent;if(!d)return;
+        if(t.indexOf('Matte')>=0)d.textContent=txt.math;else if(t.indexOf('ord')>=0)d.textContent=txt.words;
+      });
+    };
+  }
+  // Temanas egna skript (där PROFILES finns) körs före DOMContentLoaded
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setTimeout(setup,0);
+})();
 
 // ---------- Alltid liggande läge ----------
 // 1) manifest.json säger "orientation: landscape" – det gäller när appen öppnas via ikonen.
@@ -61,21 +105,42 @@ if(typeof document!=='undefined')(function(){
 // annars hamnar födelsedagsfirandet på fel dag.
 var BIRTHDAYS={alice:'2000-01-01',lily:'2000-01-01',bo:'2000-01-01'};
 function ageOf(key){
+  if(PRESCHOOL&&PRESCHOOL_LEVELS[key])return PRESCHOOL_LEVELS[key].level;
   var b=new Date(BIRTHDAYS[key]+'T00:00:00'),n=new Date(),a=n.getFullYear()-b.getFullYear();
   if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;
   return a;
 }
 function isBirthday(key){
+  if(PRESCHOOL||!BIRTHDAYS[key])return false;
   var b=new Date(BIRTHDAYS[key]+'T00:00:00'),n=new Date();
   return b.getMonth()===n.getMonth()&&b.getDate()===n.getDate();
 }
 function ageLabel(key){return isBirthday(key)?'🎂 '+ageOf(key)+' år idag!':ageOf(key)+' år'}
 // Svårighetsnivå väljs från åldern: 5 år (och yngre) = nivå 5, 6 år och äldre = nivå 6.
 // När Lily fyller 6 får hon alltså automatiskt de svårare uppgifterna.
-function levelFor(key){return ageOf(key)>=6?6:5}
+// Nivå 4 (de minsta) finns bara i förskoleläget, där nivån väljs med knapparna Liten/Mellan/Stor.
+function levelFor(key){
+  if(PRESCHOOL&&PRESCHOOL_LEVELS[key])return PRESCHOOL_LEVELS[key].level;
+  return ageOf(key)>=6?6:5;
+}
 
 // ---------- Uppgifter ----------
 var CONTENT={
+  // Nivå 4 – de minsta (bara i förskoleläget): korta ljudenliga ord med tre bokstäver,
+  // utan sje-/tje-ljud och utan dubbelbokstäver. Bara de vanligaste bokstäverna, tre att välja
+  // mellan i bokstavsspelet, räkna upp till 5 och inget meningsspel.
+  4:{
+    letters:"ABDEFGHIKLMNOPRSTUVÅÄÖ".split(""),
+    choices:3,
+    words:[
+      {word:"SOL",hint:"☀️"},{word:"BIL",hint:"🚗"},{word:"HUS",hint:"🏠"},{word:"MUS",hint:"🐭"},
+      {word:"BÅT",hint:"⛵"},{word:"FÅR",hint:"🐑"},{word:"ORM",hint:"🐍"},{word:"APA",hint:"🐒"},
+      {word:"TÅG",hint:"🚂"},{word:"BOK",hint:"📖"},{word:"SKO",hint:"👟"},{word:"ROS",hint:"🌹"},
+      {word:"OST",hint:"🧀"},{word:"RIS",hint:"🍚"},{word:"ELD",hint:"🔥"},{word:"ÖGA",hint:"👁️"},
+      {word:"ÖRA",hint:"👂"},{word:"BÄR",hint:"🫐"},{word:"UFO",hint:"🛸"},{word:"VAL",hint:"🐋"}
+    ],
+    sentences:[]
+  },
   // Nivå 5 – förskola: hela alfabetet, korta ljudenliga ord, plus upp till 10 och lite minus
   5:{
     letters:"ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ".split(""),
@@ -138,7 +203,10 @@ function makeMathTask(level,emoji){
   function r(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1))}
   function pk(arr){return arr[Math.floor(Math.random()*arr.length)]}
   var t={missing:false},kind;
-  if(level<=5){
+  if(level<=4){
+    // de minsta: bara plus, och svaret är högst 5 – barnen räknar bilderna
+    t.a=r(1,4);t.b=r(1,5-t.a);t.op='+';t.answer=t.a+t.b;
+  }else if(level<=5){
     kind=pk(['+','+','+','-']);
     if(kind==='+'){t.a=r(1,6);t.b=r(1,10-t.a);t.op='+';t.answer=t.a+t.b}
     else{t.a=r(3,7);t.b=r(1,t.a-1);t.op='-';t.answer=t.a-t.b}
@@ -161,8 +229,8 @@ function makeMathTask(level,emoji){
     t.sayAnswer=t.a+' '+word+' '+t.b+' är lika med '+t.answer;
   }
   // fyra svarsalternativ nära det rätta svaret
-  var opts=[t.answer],spread=level<=5?2:4;
-  while(opts.length<4){var w=Math.max(0,t.answer+r(-spread,spread));if(opts.indexOf(w)<0)opts.push(w)}
+  var opts=[t.answer],spread=level<=5?2:4,low=level<=4?1:0;
+  while(opts.length<4){var w=Math.max(low,t.answer+r(-spread,spread));if(opts.indexOf(w)<0)opts.push(w)}
   t.options=opts;
   return t;
 }
@@ -198,7 +266,7 @@ function voicePhrases(){
   add('Hälsningar','hej hej','Hej hej!');add('Hälsningar','god natt','God natt!');
   CONTENT[5].letters.forEach(function(l){add('Bokstäver',l,VOICE_LETTERS[l])});
   CONTENT[5].letters.forEach(function(l){add('Bokstavsljud','ljud '+VOICE_SOUNDS[l],VOICE_SOUNDS[l])});
-  [5,6].forEach(function(lv){CONTENT[lv].words.forEach(function(w){add('Ord nivå '+lv,w.word,VOICE_SPELL[w.word]||cap(w.word))})});
+  [4,5,6].forEach(function(lv){CONTENT[lv].words.forEach(function(w){add('Ord nivå '+lv,w.word,VOICE_SPELL[w.word]||cap(w.word))})});
   [5,6].forEach(function(lv){CONTENT[lv].sentences.forEach(function(s){add('Meningar nivå '+lv,s.text,cap(s.text)+'.')})});
   VOICE_NUMBERS.forEach(function(w,i){add('Tal',String(i),w)});
   ['plus','minus','gånger','är lika med','plus hur många blir'].forEach(function(w){add('Matteord',w,w)});
@@ -260,6 +328,7 @@ var lastSpeakTime=0;
 function speakText(text,rate,onDone,pitch){
   if(!text){if(onDone)onDone();return}
   var now=Date.now();if(now-lastSpeakTime>500)voiceStop();lastSpeakTime=now;
+  if(PRESCHOOL&&/^hej kompis$/i.test(text))text='hej hej'; // förskoleläget: Karin har spelat in Hej hej
   var clips=pitch?null:voiceClips(text);
   if(clips){
     clips.forEach(voiceAudio); // börja ladda alla bitar direkt
@@ -278,7 +347,7 @@ function speakText(text,rate,onDone,pitch){
 // ---------- Bokstavsnamn eller bokstavsljud ----------
 // Valet görs med knappen under bokstaven i bokstavsspelet och sparas per barn i webbläsaren.
 // Gäller både bokstavsspelet och när man trycker på bokstäver i ord- och meningsspelet (nivå 5).
-function letterSoundKey(){return 'abcLetterSound_'+currentProfile}
+function letterSoundKey(){return 'abcLetterSound_'+(PRESCHOOL?'bb_':'')+currentProfile}
 function letterSoundsOn(){try{return localStorage.getItem(letterSoundKey())==='1'}catch(e){return false}}
 // Det appen ska säga för en bokstav: "B" (namnet, Karin säger "be") eller "ljud b" (ljudet)
 function letterSay(l){return letterSoundsOn()&&VOICE_SOUNDS[l]?'ljud '+VOICE_SOUNDS[l]:l}
@@ -315,7 +384,7 @@ if(typeof document!=='undefined')(function(){
     mb.textContent='?';mb.classList.add('info');mb.setAttribute('role','button');mb.setAttribute('aria-label','Om appen');
     var bg=document.createElement('div');bg.id='info-bg';
     var sh=document.createElement('div');sh.id='info-sheet';
-    sh.innerHTML='<div class="grip"></div><p>Made by: David Hefner</p><p>Röst: Karin från ElevenLabs</p><small>elevenlabs.io</small>';
+    sh.innerHTML='<div class="grip"></div><p>Skapad av: David Hefner</p><p>Röst: Karin från ElevenLabs</p><small>elevenlabs.io</small>';
     function open(){document.body.appendChild(bg);document.body.appendChild(sh);void sh.offsetWidth;bg.classList.add('open');sh.classList.add('open')}
     function close(){bg.classList.remove('open');sh.classList.remove('open','drag');sh.style.transform='';
       setTimeout(function(){if(!sh.classList.contains('open')){bg.remove();sh.remove()}},320)}

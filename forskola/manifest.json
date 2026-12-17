@@ -1,0 +1,17 @@
+{
+  "name": "Björnbäret",
+  "short_name": "Björnbäret",
+  "description": "Läs-, skriv- och räkneapp för förskolan",
+  "id": "/AliceLily/forskola/",
+  "start_url": "/AliceLily/index.html?forskola",
+  "scope": "/AliceLily/",
+  "display": "standalone",
+  "background_color": "#1a1035",
+  "theme_color": "#2d1b69",
+  "orientation": "landscape",
+  "lang": "sv",
+  "icons": [
+    { "src": "/AliceLily/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/AliceLily/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,5 +1,16 @@
 # Ändringslogg
 
+## 2026-12-17
+- Nytt förskoleläge för Björnbäret på en egen adress (`/AliceLily/forskola/`): nivåknapparna Liten (4 år), Mellan (5 år) och Stor (6 år) i stället för Alice, Lily och Bo. Inga namn eller födelsedagar, hälsningen blir "Hej kompis!" och appen heter Björnbäret på hemskärmen
+- Ny nivå 4 för 4-åringar (bara i förskoleläget): 20 ord med tre bokstäver utan svåra ljud eller dubbelbokstäver, tre bokstäver att välja mellan, plus upp till 5 och inget meningsspel
+- Temabytet behåller förskoleläget, och service workern (v8) hittar appen offline även med `?forskola` i adressen
+- Karin har spelat in de 8 nya orden (OST, RIS, ELD, ÖGA, ÖRA, BÄR, UFO, VAL) – nu har alla 244 fraser hennes röst
+- P-ljudet (🗣️ Ljud) lät som "fff". Nu är det p-smällen utklippt ur Karins "stopp". `tools/voice.js` har fått listan `MANUAL` för handgjorda ljud som skriptet inte ska röra
+- Signaturen heter nu "Skapad av: David Hefner" i stället för "Made by"
+- Förskoleläget: knappen "← Byt person" heter "← Byt nivå"
+- Squishy: mer luft mellan "Hej …!" och "Vad vill du göra idag?" i menyn
+- Turbo: startsidan är kompaktare och ligger högre upp, så att polisstationen och vulkanen syns under korten (gäller även hemma)
+
 ## 2026-12-12
 - tools/voice.js hittar nu ffmpeg även på Raspberry Pi:n (/usr/bin/ffmpeg), så tystnaden klipps bort när skriptet körs där också
 
