@@ -12,9 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffd1e3'/%3E%3Cpath d='M0 44 Q16 34 32 42 T64 38 V64 H0Z' fill='%237fd67a'/%3E%3Ccircle cx='46' cy='18' r='9' fill='%23ffcf3d'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -965,8 +963,7 @@ function initLetterRound(){
   var p=PROFILES[currentProfile],c=CONTENT[level()];
   letterLocked=false;letterFirstTry=true;
   targetLetter=pick(c.letters);renderLetterToggle();
-  var arr=[targetLetter];
-  while(arr.length<(c.choices||4)){var r=pick(c.letters);if(arr.indexOf(r)<0)arr.push(r)}
+  var arr=letterChoices(c);
   var tl=document.getElementById('target-letter');
   tl.textContent=targetLetter;tl.style.color=p.color;
   document.getElementById('letter-feedback').style.display='none';
@@ -978,7 +975,7 @@ function initLetterRound(){
     btn.onclick=function(e){guessLetter(l,btn,e)};
     grid.appendChild(btn);
   });
-  setTimeout(function(){speakText(letterSay(targetLetter),0.6)},400);
+  setTimeout(speakTargetLetter,400);
 }
 function guessLetter(letter,btn,e){
   if(letterLocked)return;
@@ -1026,7 +1023,7 @@ function buildWordKeyboard(target){
   if(level()<=5){
     var keys=[];
     for(var i=0;i<target.length;i++)if(keys.indexOf(target[i])<0)keys.push(target[i]);
-    var want=Math.min(8,target.length+4);
+    var want=Math.min(8,target.length+(c.extraKeys||4));
     while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
     var div=document.createElement('div');div.className='simple-kb';
     shuffle(keys).forEach(function(k,idx){

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'abc123-v8';
+const CACHE_NAME = 'abc123-v9';
 
 // Listan över inspelade röstljud (VOICE_FILES) – saknas den finns det inga ljud att spara än
 try { importScripts('audio/voices.js'); } catch (e) {}
@@ -12,6 +12,10 @@ const STATIC_ASSETS = [
   '/AliceLily/clay.html',
   '/AliceLily/turbo.html',
   '/AliceLily/content.js',
+  '/AliceLily/fonts/fonts.css',
+  '/AliceLily/fonts/fredoka.woff2',
+  '/AliceLily/fonts/nunito.woff2',
+  '/AliceLily/fonts/lilita-one.woff2',
   '/AliceLily/audio/voices.js',
   '/AliceLily/manifest.json',
   '/AliceLily/forskola/',
@@ -48,7 +52,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        // Cache successful responses (including Google Fonts)
+        // Cache successful responses
         if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));

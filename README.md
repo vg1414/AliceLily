@@ -15,7 +15,7 @@ En egen adress för Lilys förskola (barn 4–6 år). Den skickar vidare till `i
 - Appen heter **Björnbäret** när den läggs till på hemskärmen (`forskola/manifest.json`)
 - Temabytet behåller förskoleläget. Alla fyra teman fungerar
 
-**Nivå 4 (Liten)** finns bara i förskoleläget: ord med tre bokstäver som låter som de stavas (inga sje-/tje-ljud, inga dubbelbokstäver), bokstavsspel med tre knappar och färre bokstäver, plus upp till 5, och inget meningsspel. Mellan och Stor använder nivå 5 och 6. Hemmaversionen påverkas inte.
+**Nivå 4 (Liten)** finns bara i förskoleläget: ord med tre bokstäver som låter som de stavas (inga sje-/tje-ljud, inga dubbelbokstäver), ordet svagt i rutorna tills tre ord i rad blivit rätt, bokstavsspel med tre knappar och färre bokstäver, plus upp till 5 med tre svar, och inget meningsspel. Mellan och Stor använder nivå 5 och 6. Hemmaversionen påverkas inte.
 
 **På iPad:** öppna länken i Safari → Dela → *Lägg till på hemskärmen*. Då öppnas appen utan adressfält. Safari kan inte låsa skärmen liggande, så hålls plattan stående visas "Vänd plattan!".
 
@@ -30,8 +30,10 @@ Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsare
 
 ## Funktioner
 
-- **Profilval** – Alice, Lily och Bo har egna profiler. Åldern räknas ut från födelsedagen och svårighetsnivån följer åldern automatiskt
+- **Profilval** – Alice, Lily och Bo har egna profiler. Födelsedagarna fylls i under "?" en gång per enhet och sparas bara där, aldrig i koden. Svårighetsnivån följer åldern automatiskt (utan datum: Alice nivå 6, Lily och Bo nivå 5)
 - **Bokstäver** – lyssna och hitta rätt bokstav. Knappen **🔤 Namn / 🗣️ Ljud** under bokstaven väljer om rösten säger bokstavens namn ("be") eller ljud ("bbb"). Valet sparas per barn och gäller även när man trycker på bokstäver i ord- och meningsspelet på nivå 5
+- **Göm bokstaven** – knappen 🙈 Göm döljer bokstaven så att barnet måste lyssna. Sparas per barn
+- **Hjälp vid fel** – mjukt ljud, och efter två fel gungar rätt knapp
 - **Skriv ord** – stava ord med bilder som ledtråd
 - **Meningar** – skriv av meningar, eller dölj texten och skriv efter uppläsningen (diktamen, nivå 6)
 - **Matte** – plus och minus (upp till 10 eller 20), gånger och "hur många fattas?"
@@ -43,7 +45,7 @@ Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsare
 
 ## Innehåll
 
-Alla ord, meningar, mattetal och födelsedagar finns i `content.js` och delas av alla teman. Ändra där för att lägga till eller byta ut uppgifter.
+Alla ord, meningar och mattetal finns i `content.js` och delas av alla teman. Ändra där för att lägga till eller byta ut uppgifter.
 
 ## Rösten (Karin från ElevenLabs)
 
@@ -63,5 +65,5 @@ Ord som uttalas fel får en specialstavning i `content.js` (`VOICE_SPELL`, `VOIC
 
 - Vanilla HTML/CSS/JavaScript – inga ramverk
 - Inspelade mp3-ljud (ElevenLabs) med Web Speech API som reserv, Web Audio API (ljudeffekter)
-- Google Fonts (Fredoka, Nunito)
+- Typsnitten Fredoka, Nunito och Lilita One ligger i `fonts/` (inga anrop till Google)
 - PWA med manifest och service worker, låst till liggande läge. På plattor går appen till helskärm och låser skärmen liggande vid första trycket, och hålls plattan stående visas en "Vänd plattan!"-skylt (koden finns i `content.js`)

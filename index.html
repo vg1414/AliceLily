@@ -16,9 +16,7 @@ try{var _t=localStorage.getItem('abcTheme');if(_t==='paper')location.replace('pa
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231a1035'/%3E%3Cstop offset='100%25' stop-color='%237C5CFC'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23bg)'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle'%3E%F0%9F%93%9A%3C/text%3E%3Ctext x='46' y='22' font-size='18' text-anchor='middle'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -525,13 +523,13 @@ function markWrong(btn){btn.style.animation='';btn.classList.remove('wrong');voi
 function initLetterRound(){
   var c=CONTENT[level()];
   letterLocked=false;letterFirstTry=true;targetLetter=pick(c.letters);renderLetterToggle();
-  var arr=[targetLetter];while(arr.length<(c.choices||4)){var r=pick(c.letters);if(arr.indexOf(r)<0)arr.push(r)}
+  var arr=letterChoices(c);
   document.getElementById('target-letter').textContent=targetLetter;
   document.getElementById('letter-feedback').style.display='none';
   renderStars('letter-stars','letter-score-num',letterScore);
   var grid=document.getElementById('letter-options');grid.innerHTML='';
   shuffle(arr).forEach(function(l,i){grid.appendChild(makeOpt(l,i,function(b,e){guessLetter(l,b,e)}))});
-  setTimeout(function(){speakText(letterSay(targetLetter),0.6)},400);
+  setTimeout(speakTargetLetter,400);
 }
 function guessLetter(letter,btn,e){
   if(letterLocked)return;playClick();speakLetter(letter);
@@ -567,7 +565,7 @@ function buildWordKeyboard(target){
   var c=CONTENT[level()],el=document.getElementById('word-keyboard');el.innerHTML='';
   if(level()<=5){
     var keys=[];for(var i=0;i<target.length;i++)if(keys.indexOf(target[i])<0)keys.push(target[i]);
-    var want=Math.min(8,target.length+4);while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
+    var want=Math.min(8,target.length+(c.extraKeys||4));while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
     var div=document.createElement('div');div.className='simple-kb';
     shuffle(keys).forEach(function(k,i){var b=makeOpt(k,i,function(b,e){wordKeyPress(k,e,b)});b.classList.add('simple-key');div.appendChild(b)});
     el.appendChild(div);

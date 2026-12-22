@@ -1,5 +1,15 @@
 # Ändringslogg
 
+## 2026-12-22
+- Födelsedagarna är borttagna ur koden. De fylls i en gång per enhet under "?" och sparas bara där (visas inte i förskoleläget)
+- Rättat: rösten fortsatte med nästa uppgift i menyn när man lämnade ett spel direkt efter rätt svar
+- Typsnitten ligger i appen (`fonts/`) i stället för att hämtas från Google
+- Bokstäver: ny knapp "Göm" döljer bokstaven så att barnet får lyssna. I ljudläget låter två alternativ aldrig likadant (C, S, Z)
+- Fel svar låter mjukare, och efter två fel gungar rätt knapp
+- Liten (4 år): ordet syns svagt i rutorna tills tre ord i rad blivit rätt, fem bokstäver att välja på i stället för sju, och matten har tre svar mellan 1 och 5
+- Förberett: spelets namn läses upp när man trycker i menyn, så fort Karin har spelat in de fem fraserna i gruppen "Menyn"
+- Service worker v9
+
 ## 2026-12-17
 - Nytt förskoleläge för Björnbäret på en egen adress (`/AliceLily/forskola/`): nivåknapparna Liten (4 år), Mellan (5 år) och Stor (6 år) i stället för Alice, Lily och Bo. Inga namn eller födelsedagar, hälsningen blir "Hej kompis!" och appen heter Björnbäret på hemskärmen
 - Ny nivå 4 för 4-åringar (bara i förskoleläget): 20 ord med tre bokstäver utan svåra ljud eller dubbelbokstäver, tre bokstäver att välja mellan, plus upp till 5 och inget meningsspel

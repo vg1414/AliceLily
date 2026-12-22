@@ -12,9 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='20' fill='%23ff9fcf'/%3E%3Ccircle cx='24' cy='28' r='4' fill='%233b2a5a'/%3E%3Ccircle cx='40' cy='28' r='4' fill='%233b2a5a'/%3E%3Cpath d='M24 38 q8 8 16 0' stroke='%233b2a5a' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -594,13 +592,13 @@ function markWrong(btn){btn.style.animation='';restartAnim(btn,'wrong');setTimeo
 function initLetterRound(){
   var p=PROFILES[currentProfile],c=CONTENT[level()];
   letterLocked=false;letterFirstTry=true;targetLetter=pick(c.letters);renderLetterToggle();
-  var arr=[targetLetter];while(arr.length<(c.choices||4)){var r=pick(c.letters);if(arr.indexOf(r)<0)arr.push(r)}
+  var arr=letterChoices(c);
   var tl=document.getElementById('target-letter');tl.textContent=targetLetter;tl.style.setProperty('--c',key2color(currentProfile));
   document.getElementById('letter-feedback').style.display='none';
   renderStars('letter-stars','letter-score-num',letterScore);
   var grid=document.getElementById('letter-options');grid.innerHTML='';
   shuffle(arr).forEach(function(l,i){grid.appendChild(makeAnswer(l,i,function(b,e){guessLetter(l,b,e)}))});
-  setTimeout(function(){speakText(letterSay(targetLetter),0.6)},400);
+  setTimeout(speakTargetLetter,400);
 }
 function guessLetter(letter,btn,e){
   if(letterLocked)return;playClick();speakLetter(letter);
@@ -636,7 +634,7 @@ function buildWordKeyboard(target){
   var c=CONTENT[level()],el=document.getElementById('word-keyboard');el.innerHTML='';
   if(level()<=5){
     var keys=[];for(var i=0;i<target.length;i++)if(keys.indexOf(target[i])<0)keys.push(target[i]);
-    var want=Math.min(8,target.length+4);while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
+    var want=Math.min(8,target.length+(c.extraKeys||4));while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
     var div=document.createElement('div');div.className='simple-kb';
     shuffle(keys).forEach(function(k,i){var b=document.createElement('button');b.className='clay simple-key';b.textContent=k;
       b.style.setProperty('--c',CLAY[i%CLAY.length]);b.style.animation='popIn .5s '+(i*.05)+'s var(--spring) both';
