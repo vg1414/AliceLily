@@ -167,9 +167,9 @@ async function cutBatch(key, it, n) {
   const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
   const gaps = starts.map((s, i) => ({ s, e: ends[i] ?? dur })).filter(g => g.s > 0.05 && g.e < dur - 0.05);
 
-  // A) Med [lång paus] mellan raderna är skarvarna mycket längre (~0,7–1,1 s) än alla pauser inne
+  // A) Med [lång paus] mellan raderna är skarvarna mycket längre (~0,45–1,1 s) än alla pauser inne
   //    i en fras (tt-ljud, tankepauser ≤ ~0,3 s). Finns exakt rätt antal långa pauser används de.
-  const long = gaps.filter(g => g.e - g.s >= 0.45);
+  const long = gaps.filter(g => g.e - g.s >= 0.4);
   let cuts;
   if (long.length === n - 1) cuts = long.map(g => (g.s + g.e) / 2);
   else {

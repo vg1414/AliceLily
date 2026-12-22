@@ -253,7 +253,7 @@ var VOICE_LETTERS={A:'a',B:'be',C:'se',D:'D',E:'e',F:'eff',G:'Gheeh',H:'hå',I:'
   O:'ooo',P:'pee.',Q:'ku',R:'ärr',S:'ess',T:'te',U:'u',V:'vee',W:'dubbel-vee',X:'ekss',Y:'y',Z:'säta','Å':'å [förvånad]','Ä':'ä','Ö':'ö'};
 var VOICE_NUMBERS=['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv','tretton','fjorton',
   'femton','sexton','sjutton','arton','nitton','tjugo'];
-// Sägs när man trycker på ett spel i menyn (tyst tills Karin har spelat in dem)
+// Sägs när man trycker på ett spel i menyn
 var VOICE_MENU={letters:'Bokstäver',words:'Skriv ord',read:'Läs meningar',read6:'Skriv meningar',math:'Matte'};
 var VOICE_NAMES=['Alice','Lily','Bo'];
 // Specialstavningar: ord som ElevenLabs uttalar fel (t.ex. på engelska) får en annan stavning

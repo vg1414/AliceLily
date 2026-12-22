@@ -39,6 +39,7 @@ Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsare
 ## Funktioner
 
 - **Profilval** – Alice, Lily och Bo har egna profiler. Födelsedagarna fylls i under "?" en gång per enhet och sparas bara där, aldrig i koden. Svårighetsnivån följer åldern automatiskt (utan datum: Alice nivå 6, Lily och Bo nivå 5)
+- **Upplästa menyer** – Karin säger spelets namn när man trycker på det
 - **Bokstäver** – lyssna och hitta rätt bokstav. Knappen **🔤 Namn / 🗣️ Ljud** under bokstaven väljer om rösten säger bokstavens namn ("be") eller ljud ("bbb"). Valet sparas per barn och gäller även när man trycker på bokstäver i ord- och meningsspelet på nivå 5
 - **Göm bokstaven** – knappen 🙈 Göm döljer bokstaven så att barnet måste lyssna. Sparas per barn
 - **Hjälp vid fel** – mjukt ljud, och efter två fel gungar rätt knapp
@@ -57,7 +58,7 @@ Alla ord, meningar och mattetal finns i `content.js` och delas av alla teman. Ä
 
 ## Rösten (Karin från ElevenLabs)
 
-Allt appen säger finns som små mp3-filer i `audio/` (~2,3 MB, 244 fraser). `audio/voices.js` listar vilka som finns och `speakText` i `content.js` spelar dem – saknas ett ljud pratar webbläsaren i stället. Mattetal byggs av så stora bitar som möjligt så att tonfallet blir naturligt: "7 plus 5 är lika med 12" spelas som "sju plus" → "fem" → "är lika med tolv". Nästa bit laddas medan den förra spelas, så det blir inga pauser emellan.
+Allt appen säger finns som små mp3-filer i `audio/` (~2,3 MB, 249 fraser). `audio/voices.js` listar vilka som finns och `speakText` i `content.js` spelar dem – saknas ett ljud pratar webbläsaren i stället. Mattetal byggs av så stora bitar som möjligt så att tonfallet blir naturligt: "7 plus 5 är lika med 12" spelas som "sju plus" → "fem" → "är lika med tolv". Nästa bit laddas medan den förra spelas, så det blir inga pauser emellan.
 
 Gratisnivån hos ElevenLabs får inte använda Karin via API, så ljuden görs för hand på webbplatsen och hämtas sedan från historiken:
 

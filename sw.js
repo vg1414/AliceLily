@@ -1,4 +1,4 @@
-const CACHE_NAME = 'abc123-v10';
+const CACHE_NAME = 'abc123-v11';
 
 // Listan över inspelade röstljud (VOICE_FILES) – saknas den finns det inga ljud att spara än
 try { importScripts('audio/voices.js'); } catch (e) {}
