@@ -4,3 +4,4 @@
 tools/fraser.html
 tools/satstest.html
 *.swp
+.wrangler/

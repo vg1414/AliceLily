@@ -1,0 +1,14 @@
+name = "bjornbaret-rakna"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# Inga loggar: anropens IP-adresser ska inte sparas
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bjornbaret-db"
+database_id = "9915cf8c-f858-4a00-9d1c-1288696d1899"

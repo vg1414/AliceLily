@@ -19,6 +19,14 @@ En egen adress för Lilys förskola (barn 4–6 år). Den skickar vidare till `i
 
 **På iPad:** öppna länken i Safari → Dela → *Lägg till på hemskärmen*. Då öppnas appen utan adressfält. Safari kan inte låsa skärmen liggande, så hålls plattan stående visas "Vänd plattan!".
 
+## Räknaren (förskoleläget)
+
+När förskoleläget öppnas eller ett spel startas skickas till exempel `Liten/math` till Workern `bjornbaret-rakna` (Cloudflare, koden i `worker/`), som lägger till 1 i en D1-tabell per dag, nivå och spel. Inga namn, enhets-id, IP-adresser eller kakor sparas. Utan nät räknas inget, och hemmaversionen räknas aldrig.
+
+- **Se siffrorna:** `https://bjornbaret-rakna.davhef.workers.dev/?k=<nyckel>` (nyckeln ligger i `~/.config/hemmaserver/bjornbaret-statistik.key` på Pi:n)
+- **Räkna inte en egen enhet:** öppna `index.html?forskola&raknainte` en gång på den
+- **Driftsätt:** `cd worker && npx wrangler@4 deploy --config wrangler.toml`
+
 ## Teman
 
 Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsaren), så varje surfplatta öppnar sitt eget senast valda tema.

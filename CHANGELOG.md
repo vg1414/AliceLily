@@ -8,7 +8,8 @@
 - Fel svar låter mjukare, och efter två fel gungar rätt knapp
 - Liten (4 år): ordet syns svagt i rutorna tills tre ord i rad blivit rätt, fem bokstäver att välja på i stället för sju, och matten har tre svar mellan 1 och 5
 - Förberett: spelets namn läses upp när man trycker i menyn, så fort Karin har spelat in de fem fraserna i gruppen "Menyn"
-- Service worker v9
+- Räknare för förskoleläget: antal öppningar och startade spel per dag, nivå och spel. Inget om barn eller plattor sparas (koden i `worker/`)
+- Service worker v10
 
 ## 2026-12-17
 - Nytt förskoleläge för Björnbäret på en egen adress (`/AliceLily/forskola/`): nivåknapparna Liten (4 år), Mellan (5 år) och Stor (6 år) i stället för Alice, Lily och Bo. Inga namn eller födelsedagar, hälsningen blir "Hej kompis!" och appen heter Björnbäret på hemskärmen

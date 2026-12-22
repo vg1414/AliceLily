@@ -617,3 +617,22 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',fu
     b.onclick=toggleHideLetter;tog.after(b);
   }
 });
+
+// ---------- Räknare (bara förskoleläget) ----------
+// Skickar "nivå/spel" när ett spel startas, och "app/open" en gång när appen öppnas. Inget om barnet
+// eller plattan. Koden som tar emot ligger i worker/. Öppna sidan med ?forskola&raknainte en gång
+// för att en enhet (t.ex. Davids egen) aldrig ska räknas.
+var COUNT_URL='https://bjornbaret-rakna.davhef.workers.dev';
+function countUse(what){
+  try{
+    if(/[?&]raknainte\b/.test(location.search))localStorage.setItem('abcRaknaInte','1');
+    if(!PRESCHOOL||location.hostname!=='vg1414.github.io'||localStorage.getItem('abcRaknaInte'))return;
+    navigator.sendBeacon(COUNT_URL,what);
+  }catch(e){}
+}
+if(PRESCHOOL&&typeof document!=='undefined')document.addEventListener('DOMContentLoaded',function(){
+  if(typeof startGame==='undefined')return;
+  try{if(!sessionStorage.getItem('abcOpen')){sessionStorage.setItem('abcOpen','1');countUse('app/open')}}catch(e){}
+  var orig=window.startGame;
+  window.startGame=function(mode){countUse(PRESCHOOL_LEVELS[currentProfile].label+'/'+mode);return orig.apply(this,arguments)};
+});
