@@ -1,4 +1,4 @@
-const CACHE_NAME = 'abc123-v11';
+const CACHE_NAME = 'abc123-v12';
 
 // Listan över inspelade röstljud (VOICE_FILES) – saknas den finns det inga ljud att spara än
 try { importScripts('audio/voices.js'); } catch (e) {}
@@ -11,6 +11,8 @@ const STATIC_ASSETS = [
   '/AliceLily/paper.html',
   '/AliceLily/clay.html',
   '/AliceLily/turbo.html',
+  '/AliceLily/bjorn.html',
+  '/AliceLily/icons/bjornbaret-192.png',
   '/AliceLily/content.js',
   '/AliceLily/fonts/fonts.css',
   '/AliceLily/fonts/fredoka.woff2',

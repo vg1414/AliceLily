@@ -9,7 +9,9 @@
 - Liten (4 år): ordet syns svagt i rutorna tills tre ord i rad blivit rätt, fem bokstäver att välja på i stället för sju, och matten har tre svar mellan 1 och 5
 - Menyn: spelets namn läses upp av Karin när man trycker på det (fem nya inspelningar, nu 249 fraser)
 - Räknare för förskoleläget: antal öppningar och startade spel per dag, nivå och spel. Inget om barn eller plattor sparas (koden i `worker/`)
-- Service worker v11
+- Nytt tema **Björnbäret** (`bjorn.html`), bara i förskoleläget och förvalt där: björnen flyttar ett bär från busken till korgen för varje löst uppgift, och tio bär ger björnkalas. Björnen, busken, korgen och solen går att trycka på
+- Förskoleläget har egen ikon och ett eget sparat temaval
+- Service worker v12
 
 ## 2026-12-17
 - Nytt förskoleläge för Björnbäret på en egen adress (`/AliceLily/forskola/`): nivåknapparna Liten (4 år), Mellan (5 år) och Stor (6 år) i stället för Alice, Lily och Bo. Inga namn eller födelsedagar, hälsningen blir "Hej kompis!" och appen heter Björnbäret på hemskärmen

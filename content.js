@@ -5,9 +5,9 @@
 
 // ---------- Temaväljare ----------
 // Sparar valt tema i webbläsaren så appen öppnar samma tema nästa gång.
-var THEMES={classic:'index.html',paper:'paper.html',clay:'clay.html',turbo:'turbo.html'};
+var THEMES={classic:'index.html',paper:'paper.html',clay:'clay.html',turbo:'turbo.html',bjorn:'bjorn.html'}; // bjorn finns bara i förskoleläget
 function setTheme(t){
-  try{localStorage.setItem('abcTheme',t)}catch(e){}
+  try{localStorage.setItem(PRESCHOOL?'abcTheme_bb':'abcTheme',t)}catch(e){}
   // location.search (t.ex. "?forskola") följer med, så att förskoleläget finns kvar efter temabytet
   if(THEMES[t]&&location.pathname.indexOf(THEMES[t])<0)location.href=THEMES[t]+location.search;
 }
@@ -26,6 +26,7 @@ if(PRESCHOOL&&typeof document!=='undefined')(function(){
   document.title='Björnbäret';
   var m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.setAttribute('content','Björnbäret');
   var l=document.querySelector('link[rel="manifest"]');if(l)l.setAttribute('href','forskola/manifest.json');
+  var ti=document.querySelector('link[rel="apple-touch-icon"]');if(ti)ti.setAttribute('href','icons/bjornbaret-192.png');
   function setup(){
     if(typeof PROFILES==='undefined')return;
     ['bo','lily','alice'].forEach(function(k){
@@ -39,6 +40,13 @@ if(PRESCHOOL&&typeof document!=='undefined')(function(){
       btn.parentNode.appendChild(btn); // ordningen blir Liten, Mellan, Stor
     });
     document.querySelectorAll('.back-chip').forEach(function(b){b.textContent='← Byt nivå'});
+    // Björnbäret-temat ligger först i temaväljaren (bara här, inte hemma)
+    var tp=document.querySelector('.theme-picker .tp');
+    if(tp){
+      var bt=tp.cloneNode(true),here=location.pathname.indexOf('bjorn.html')>=0;
+      bt.textContent='🐻 Björnbäret';bt.setAttribute('onclick',"setTheme('bjorn')");bt.classList.toggle('on',here);
+      tp.parentNode.insertBefore(bt,tp);
+    }
     // Menyn för Liten: temana skriver texterna för nivå 5, så de byts mot det som gäller på nivå 4
     var orig=window.setupMenu;
     if(orig)window.setupMenu=function(){

@@ -31,6 +31,7 @@ När förskoleläget öppnas eller ett spel startas skickas till exempel `Liten/
 
 Välj tema längst ner på förstasidan. Valet sparas på enheten (i webbläsaren), så varje surfplatta öppnar sitt eget senast valda tema.
 
+- **Björnbäret** (`bjorn.html`) – solig glänta med björn, björnbärsbuske och korg. Finns bara i förskoleläget och är förvalt där. Varje löst uppgift ger ett bär, tio bär ger björnkalas (på mobil syns bären bara i raden uppe till höger)
 - **Klassisk** (`index.html`) – natthimmel med norrsken, stjärnor och glaskort
 - **Papper** (`paper.html`) – papperscollage-diorama med djupeffekt, dag/natt-läge och saker att trycka på i landskapet
 - **Squishy** (`clay.html`) – mjuka lekdegsknappar och lerfigurer med ansikten

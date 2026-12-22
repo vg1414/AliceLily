@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ABC & 123">
+<meta name="theme-color" content="#cfeaf2">
+<title>Björnbäret</title>
+<script>
+// Temat finns bara i förskoleläget
+if(!/[?&]forskola\b/.test(location.search))location.replace('bjorn.html?forskola');
+</script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/bjornbaret-192.png">
+<link rel="icon" href="icons/bjornbaret-192.png">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --accent:#6b4a9c;--accent-dark:#4a3072;--ink:#33214d;--ink-soft:#7c7488;
+  --card:#fffdf6;--edge:#d9cfb6;--soft:#f1ecf7;--line:#e2d9ee;
+  --good:#5fae6a;--good-dark:#3f8a4b;
+  --spring:cubic-bezier(.34,1.4,.64,1);
+  --stage:0px; /* höjden längst ner där björnen sitter (0 på mobil) */
+}
+@media (min-height:600px) and (orientation:landscape){:root{--stage:29vh}}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Nunito',sans-serif;color:var(--ink);background:#cfeaf2;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font-family:inherit;border:none;outline:none;cursor:pointer;touch-action:manipulation;color:inherit;background:none}
+
+/* ============ GLÄNTAN ============ */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden}
+#scene>*{position:absolute}
+#scene .bg{inset:0;width:100%;height:100%}
+#sun{left:17vw;top:2.5vh;width:14vh}
+#bush{right:-4vh;bottom:9vh;width:47vh}
+#bear{left:52vw;bottom:-1vh;height:35vh;margin-left:-13vh;z-index:2}
+#basket{left:26vw;bottom:2vh;height:23vh;margin-left:-11vh;z-index:2}
+#sun,#bush,#bear,#basket{cursor:pointer;overflow:visible}
+#sun .rays{animation:spin 60s linear infinite;transform-origin:50px 50px}
+#bear g,#bush g.b{transform-box:fill-box}
+#bear .body{transform-origin:50% 100%;animation:breathe 4s ease-in-out infinite}
+#bear .lids{opacity:0;animation:blink 5s infinite}
+#bear .head{transform-origin:50% 90%}
+#bear .arm{transform-origin:12% 92%}
+#bear .hat{opacity:0;transition:opacity .25s}
+#bear.party .hat{opacity:1}
+#bear.party{animation:hop .55s ease-in-out infinite}
+#basket .in{opacity:0;transition:opacity .15s}
+#basket .in.on{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.018)}}
+@keyframes blink{0%,95%,100%{opacity:0}96%,98.5%{opacity:1}}
+@keyframes hop{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3.4vh) rotate(2deg)}}
+@media (max-height:599px){#bear,#basket{display:none}#bush{bottom:0}}
+@media (orientation:portrait){#bear,#basket{display:none}}
+
+/* ============ GEMENSAMT ============ */
+#ui{position:fixed;inset:0;z-index:10;pointer-events:none;
+  padding:max(clamp(10px,2.2vh,22px),env(safe-area-inset-top)) max(clamp(16px,2.6vw,34px),env(safe-area-inset-right)) max(clamp(10px,2.2vh,22px),env(safe-area-inset-bottom)) max(clamp(16px,2.6vw,34px),env(safe-area-inset-left))}
+.screen{display:none;position:absolute;inset:0;padding:inherit;flex-direction:column;align-items:center}
+.screen.active{display:flex}
+.screen button,.screen .card,.screen .keyboard,.screen .theme-picker{pointer-events:auto}
+@media (min-height:600px) and (orientation:landscape){.screen{padding-bottom:calc(var(--stage) + 1vh)}}
+.screen.active>*{animation:riseIn .4s ease-out both}
+@keyframes riseIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.7)}70%{opacity:1;transform:scale(1.04)}100%{transform:none}}
+@keyframes shake{0%,100%{translate:0}25%{translate:-7px}50%{translate:7px}75%{translate:-4px}}
+@keyframes pulse{0%,100%{scale:1}50%{scale:1.05}}
+@keyframes cursor{50%{opacity:0}}
+.card{background:var(--card);border-radius:32px;box-shadow:0 7px 0 var(--edge),0 16px 30px -10px rgba(51,60,30,.35)}
+button.card,.opt{transition:transform .12s,box-shadow .12s}
+button.card:active{transform:translateY(5px);box-shadow:0 2px 0 var(--edge),0 6px 12px -6px rgba(51,60,30,.35)}
+
+/* ============ NIVÅER ============ */
+#screen-profiles{justify-content:center;gap:clamp(10px,2.6vh,26px)}
+.title{text-align:center}
+.title h1{font-family:'Fredoka';font-weight:700;font-size:clamp(2.6rem,11vh,6rem);line-height:1;color:var(--accent);-webkit-text-stroke:clamp(6px,1.4vh,12px) var(--card);paint-order:stroke fill}
+.title p,.menu-head p{font-weight:800;font-size:clamp(1rem,2.8vh,1.4rem);color:var(--ink)}
+.title p{margin-top:.25em}
+.profile-row{display:flex;gap:clamp(16px,3vw,36px)}
+.profile-btn{width:clamp(150px,21vw,240px);padding:clamp(8px,2vh,18px) 12px clamp(10px,2vh,18px);display:flex;flex-direction:column;align-items:center}
+.bb{height:clamp(70px,15vh,130px);display:flex;align-items:center;justify-content:center}
+.bb svg{height:78%;margin:0 -4px}.bb svg:nth-child(2){margin-top:14%}
+.profile-btn .name{font-family:'Fredoka';font-weight:700;font-size:clamp(1.5rem,4.8vh,2.5rem);line-height:1.1}
+.profile-btn .age{font-weight:800;color:var(--ink-soft);font-size:clamp(.9rem,2.2vh,1.1rem)}
+.theme-picker{display:flex;align-items:center;gap:6px;padding:5px 7px 5px 16px;border-radius:99px;background:rgba(255,253,246,.8)}
+.tp-label{font-weight:800;font-size:.88rem;color:var(--ink-soft)}
+.tp{padding:.5em .95em;border-radius:99px;font-weight:800;font-size:clamp(.82rem,1.9vh,.98rem)}
+.tp.on{background:var(--accent);color:#fff}
+.made-by{position:fixed;left:max(clamp(12px,2vw,24px),env(safe-area-inset-left));bottom:max(clamp(10px,2vh,18px),env(safe-area-inset-bottom));font-size:.68rem;font-weight:700;color:rgba(35,60,25,.6);z-index:11}
+body.in-game .made-by{display:none}
+
+/* ============ MENY ============ */
+#screen-menu{justify-content:center;gap:clamp(12px,3.4vh,34px)}
+.back-chip{position:absolute;left:max(clamp(16px,2.6vw,34px),env(safe-area-inset-left));top:max(clamp(10px,2.2vh,22px),env(safe-area-inset-top));
+  padding:.6em 1.2em;border-radius:99px;font-weight:800;font-size:clamp(.9rem,2.2vh,1.05rem);background:var(--card);box-shadow:0 4px 0 var(--edge)}
+.back-chip:active{translate:0 3px}
+.menu-head{text-align:center}
+.menu-head h2{font-family:'Fredoka';font-weight:700;font-size:clamp(2rem,8vh,4rem);line-height:1.1;color:var(--accent);-webkit-text-stroke:clamp(5px,1.2vh,10px) var(--card);paint-order:stroke fill}
+.menu-items{display:flex;justify-content:center;gap:clamp(12px,2.2vw,26px);width:100%}
+.menu-btn{flex:0 1 230px;min-width:0;padding:clamp(12px,2.4vh,22px) 10px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.menu-btn .ico{width:clamp(74px,16vh,132px);height:clamp(66px,14vh,116px);border-radius:26px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:'Fredoka';font-weight:700;line-height:1;margin-bottom:clamp(8px,1.6vh,14px);font-size:clamp(1.5rem,5.6vh,2.9rem)}
+.menu-btn .ico.l1{font-size:clamp(2.4rem,9.5vh,4.8rem)}
+.menu-btn .label{font-family:'Fredoka';font-weight:700;font-size:clamp(1.15rem,3.5vh,1.8rem);line-height:1.15}
+.menu-btn .desc{font-weight:700;color:var(--ink-soft);font-size:clamp(.8rem,1.9vh,1rem);margin-top:.2em}
+
+/* ============ SPEL ============ */
+.game{align-items:stretch}
+.game-top{display:flex;justify-content:space-between;align-items:center;flex-shrink:0;height:clamp(48px,8.4vh,72px)}
+.round-btn{width:clamp(48px,8.4vh,66px);height:clamp(48px,8.4vh,66px);border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 4px 0 var(--edge);transition:transform .12s}
+.round-btn:active{transform:translateY(3px)}
+.score-area{display:flex;gap:3px;padding:7px 14px;border-radius:99px;background:rgba(255,253,246,.85)}
+.score-area svg{width:clamp(17px,3.2vh,25px);height:clamp(20px,3.7vh,29px);opacity:.2;filter:grayscale(1);transition:opacity .3s}
+.score-area svg.on{opacity:1;filter:none}
+.game-body{flex:1;min-height:0;display:flex;padding-top:clamp(6px,1.4vh,14px)}
+.game-body.split{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(16px,2.6vw,34px);align-items:center;max-width:1000px;margin:0 auto;width:100%}
+.game-body.stack{flex-direction:column;justify-content:center;gap:clamp(12px,2.2vh,20px);max-width:980px;margin:0 auto;width:100%}
+.game-body .card{position:relative;padding:clamp(10px,2vh,20px) clamp(16px,2.6vw,32px);text-align:center}
+.card.correct-flash{animation:flash .6s ease}
+@keyframes flash{40%{box-shadow:0 7px 0 var(--good),0 0 0 7px rgba(95,174,106,.55)}}
+.hint{font-weight:800;color:var(--ink-soft);font-size:clamp(.88rem,2.2vh,1.1rem)}
+.correct-msg{font-family:'Fredoka';font-weight:700;font-size:clamp(1.2rem,3.4vh,1.7rem);margin-top:.15em;color:var(--good-dark);animation:popIn .35s ease-out}
+.correct-msg.almost{color:var(--accent)}
+.sound-btn{width:clamp(54px,9.4vh,76px);height:clamp(54px,9.4vh,76px);border-radius:50%;display:inline-grid;place-items:center;margin-top:.3rem;background:var(--accent);box-shadow:0 5px 0 var(--accent-dark);transition:transform .12s}
+.sound-btn:active{transform:translateY(4px)}
+.opt{background:var(--card);border-radius:28px;font-family:'Fredoka';font-weight:700;box-shadow:0 7px 0 var(--edge),0 14px 22px -10px rgba(51,60,30,.4)}
+.opt:active{transform:translateY(5px);box-shadow:0 2px 0 var(--edge)}
+.opt.correct{background:var(--good);color:#fff;box-shadow:0 7px 0 var(--good-dark)}
+.opt.wrong{background:#ece8ee;animation:shake .4s ease}
+.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.6vh,24px)}
+.answer-grid .opt{font-size:clamp(2.4rem,9vh,4.4rem);height:clamp(88px,20vh,170px)}
+.big-letter{font-family:'Fredoka';font-weight:700;font-size:clamp(4.6rem,20vh,10rem);line-height:1;color:var(--accent)}
+.row-card{display:flex;align-items:center;gap:clamp(12px,3vw,40px)}
+.row-card .pic{flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.row-card .main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.pic-orb{width:clamp(88px,16vh,136px);height:clamp(88px,16vh,136px);border-radius:50%;display:grid;place-items:center;background:#e3f1f4;transition:transform .15s}
+.pic-orb:active{transform:scale(1.06)}
+.word-image{font-size:clamp(2.8rem,9.6vh,4.9rem);line-height:1}
+.tap-hint{font-size:clamp(.72rem,1.6vh,.85rem);color:var(--ink-soft);font-weight:800;margin-top:.4em}
+.letter-slots{display:flex;gap:clamp(6px,1vw,12px);justify-content:center;flex-wrap:wrap;margin:.4rem 0}
+.letter-slot{width:clamp(38px,8vh,68px);height:clamp(48px,10vh,84px);border-radius:18px;background:var(--soft);border:4px solid transparent;display:grid;place-items:center;font-family:'Fredoka';font-weight:700;font-size:clamp(1.5rem,5.6vh,2.9rem)}
+.letter-slot.typed{background:var(--good);color:#fff}
+.letter-slot.current{border-color:var(--accent);animation:pulse 1.1s ease-in-out infinite}
+.sentence-display{font-family:'Fredoka';font-weight:700;font-size:clamp(1.15rem,3.9vh,1.9rem);line-height:1.3;letter-spacing:.03em;padding:.3em .9em;border-radius:18px;cursor:pointer;background:var(--soft)}
+.sentence-display.hidden-text{color:var(--ink-soft);letter-spacing:.14em;white-space:pre-wrap}
+.typed-display{margin-top:.5em;width:100%;min-height:2.2em;font-family:'Fredoka';font-weight:700;font-size:clamp(1.05rem,3.6vh,1.7rem);letter-spacing:.03em;padding:.3em .8em;border-radius:18px;border:3px solid var(--line);text-align:left}
+.typed-display.has-text{border-color:var(--accent)}
+.typed-display.correct-border{border-color:var(--good);color:var(--good-dark)}
+.toggle-chip{margin-top:.8em;padding:.45em 1em;border-radius:99px;background:var(--soft);font-weight:800;font-size:clamp(.78rem,1.8vh,.92rem)}
+.toggle-chip:active{scale:.95}
+.cursor{animation:cursor 1s steps(1) infinite}
+.kb-row{display:flex;justify-content:center;gap:clamp(5px,.7vw,9px);margin-bottom:clamp(8px,1.3vh,12px)}
+.kb-row:last-child{margin-bottom:0}
+.kb-key{flex:0 1 clamp(40px,7.2vw,74px);height:clamp(40px,7.2vh,58px);border-radius:15px;font-size:clamp(1.1rem,3.3vh,1.6rem);box-shadow:0 4px 0 var(--edge)}
+.kb-key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.kb-key.space{flex-basis:clamp(200px,40vw,420px);font-family:'Nunito';font-weight:800;font-size:clamp(.85rem,2vh,1rem);color:var(--ink-soft)}
+.simple-kb{display:flex;flex-wrap:wrap;gap:clamp(10px,2vh,18px);justify-content:center}
+.simple-key{width:clamp(68px,14vh,112px);height:clamp(68px,14vh,112px);font-size:clamp(2rem,6.6vh,3.2rem)}
+.math-problem{font-family:'Fredoka';font-weight:700;font-size:clamp(2.6rem,10vh,5rem);line-height:1.1;cursor:pointer;white-space:nowrap}
+.math-problem .operator,.math-visual .op-symbol{color:var(--accent)}
+.math-problem .equals{color:var(--ink-soft)}
+.math-problem .answer-box{display:inline-block;min-width:1.1em;height:1em;vertical-align:-.12em;border-radius:.22em;background:var(--soft);border:4px solid var(--accent)}
+.math-visual{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.4rem;margin:.4rem 0;font-size:clamp(1.2rem,3.8vh,1.9rem);line-height:1.25;cursor:pointer}
+.math-visual .group{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:1px;border-radius:16px;padding:.25em .5em;max-width:6.8em;background:var(--soft)}
+.math-visual .group.q{font-family:'Fredoka';font-weight:700;color:var(--accent);min-width:2em}
+.math-visual .op-symbol{font-family:'Fredoka';font-weight:700;font-size:1.4em}
+.math-visual .multiply-label{width:100%;text-align:center;font-weight:800;font-size:.55em;color:var(--ink-soft)}
+
+/* effekter */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5; /* bakom korten, så att löven aldrig skymmer svaren */overflow:hidden}
+.confetti-piece{position:absolute;top:-50px}.confetti-piece svg{width:100%;height:100%}
+.fly{position:fixed;z-index:61;pointer-events:none;width:40px;height:48px;margin:-24px 0 0 -20px}
+#garland{position:absolute;left:0;top:0;width:100%;height:22vh;transform:translateY(-110%);transition:transform .7s ease-out}
+#garland.on{transform:none}
+.float-text{position:fixed;left:50%;top:7vh;z-index:62;pointer-events:none;font-family:'Fredoka';font-weight:700;font-size:clamp(1.8rem,8.5vh,4.4rem);white-space:nowrap;color:var(--accent);-webkit-text-stroke:14px var(--card);paint-order:stroke fill}
+@media (orientation:portrait){
+  .game-body.split{grid-template-columns:1fr;align-content:center}
+  .answer-grid .opt{height:clamp(80px,14vh,150px)}
+  .menu-items{flex-wrap:wrap}.row-card{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body data-profile="">
+
+<div id="scene" aria-hidden="true"></div>
+
+<div id="ui">
+  <!-- PROFILVAL -->
+  <section id="screen-profiles" class="screen active">
+    <div class="title"><h1>Björnbäret</h1><p>Vem vill plocka bär idag?</p></div>
+    <div class="profile-row">
+      <button class="card profile-btn" onclick="selectProfile('bo')"><span class="bb" data-n="1"></span><span class="name">Liten</span><span class="age" id="age-bo"></span></button>
+      <button class="card profile-btn" onclick="selectProfile('lily')"><span class="bb" data-n="2"></span><span class="name">Mellan</span><span class="age" id="age-lily"></span></button>
+      <button class="card profile-btn" onclick="selectProfile('alice')"><span class="bb" data-n="3"></span><span class="name">Stor</span><span class="age" id="age-alice"></span></button>
+    </div>
+    <div class="theme-picker"><span class="tp-label">Tema:</span><button class="tp" onclick="setTheme('classic')">✨ Klassisk</button><button class="tp" onclick="setTheme('paper')">✂️ Papper</button><button class="tp" onclick="setTheme('clay')">🧸 Squishy</button><button class="tp" onclick="setTheme('turbo')">🚓 Turbo</button></div>
+  </section>
+
+  <!-- MENY -->
+  <section id="screen-menu" class="screen">
+    <button class="chip back-chip" onclick="showScreen('profiles')">← Byt person</button>
+    <div class="menu-head"><h2>Hej kompis!</h2><p>Vad vill du göra?</p></div>
+    <div class="menu-items" id="menu-items"></div>
+  </section>
+
+  <!-- BOKSTÄVER -->
+  <section id="screen-letters" class="screen game">
+    <div class="game-top">
+      <button class="round-btn" onclick="showScreen('menu')" aria-label="Tillbaka"><svg viewBox="0 0 48 48" width="60%"><path d="M38,24H12M23,12L11,24L23,36" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="score-area" id="letter-stars"></div>
+    </div>
+    <div class="game-body split">
+      <div class="card" id="card-letters">
+        <p class="hint">Hitta bokstaven:</p>
+        <div class="big-letter" id="target-letter"></div>
+        <div><button class="sound-btn" onclick="speakText(letterSay(targetLetter),0.6)" aria-label="Lyssna"><svg viewBox="0 0 48 48" width="52%"><path d="M8,18h8l11,-9v30l-11,-9h-8z" fill="#fff"/><path d="M33,17q5,7 0,14M38,12q9,12 0,24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg></button><br><button class="toggle-chip" id="letter-toggle" onclick="toggleLetterSound()">🔤 Namn</button></div>
+        <div id="letter-feedback" style="display:none" class="correct-msg"></div>
+      </div>
+      <div class="answer-grid" id="letter-options"></div>
+    </div>
+  </section>
+
+  <!-- ORD -->
+  <section id="screen-words" class="screen game">
+    <div class="game-top">
+      <button class="round-btn" onclick="showScreen('menu')" aria-label="Tillbaka"><svg viewBox="0 0 48 48" width="60%"><path d="M38,24H12M23,12L11,24L23,36" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="score-area" id="word-stars"></div>
+    </div>
+    <div class="game-body stack">
+      <div class="card row-card" id="card-words">
+        <div class="pic">
+          <button class="pic-orb" onclick="speakCurrentWord()"><span class="word-image" id="word-image"></span></button>
+          <div class="tap-hint" id="word-tap-hint">tryck för att lyssna</div>
+        </div>
+        <div class="main">
+          <p class="hint">Skriv ordet:</p>
+          <div class="letter-slots" id="word-slots"></div>
+          <div id="word-feedback" style="display:none" class="correct-msg"></div>
+        </div>
+      </div>
+      <div class="keyboard" id="word-keyboard"></div>
+    </div>
+  </section>
+
+  <!-- MENINGAR -->
+  <section id="screen-read" class="screen game">
+    <div class="game-top">
+      <button class="round-btn" onclick="showScreen('menu')" aria-label="Tillbaka"><svg viewBox="0 0 48 48" width="60%"><path d="M38,24H12M23,12L11,24L23,36" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="score-area" id="read-stars"></div>
+    </div>
+    <div class="game-body stack">
+      <div class="card row-card" id="card-read">
+        <div class="pic">
+          <button class="pic-orb" onclick="speakCurrentSentence()"><span class="word-image" id="read-emoji"></span></button>
+          <div class="tap-hint">lyssna</div>
+          <button class="toggle-chip" id="read-toggle" onclick="toggleHideSentence()" style="display:none">🙈 Dölj texten</button>
+        </div>
+        <div class="main">
+          <p class="hint" id="read-hint-text">Skriv av meningen:</p>
+          <div class="sentence-display" id="read-target" onclick="speakCurrentSentence()"></div>
+          <div class="typed-display" id="read-typed"></div>
+          <div id="read-feedback" style="display:none" class="correct-msg"></div>
+        </div>
+      </div>
+      <div class="keyboard" id="read-keyboard"></div>
+    </div>
+  </section>
+
+  <!-- MATTE -->
+  <section id="screen-math" class="screen game">
+    <div class="game-top">
+      <button class="round-btn" onclick="showScreen('menu')" aria-label="Tillbaka"><svg viewBox="0 0 48 48" width="60%"><path d="M38,24H12M23,12L11,24L23,36" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="score-area" id="math-stars"></div>
+    </div>
+    <div class="game-body split">
+      <div class="card" id="card-math">
+        <p class="hint" id="math-hint"></p>
+        <div class="math-problem" id="math-problem"></div>
+        <div class="math-visual" id="math-visual"></div>
+        <button class="sound-btn" onclick="speakCurrentMath()" aria-label="Lyssna"><svg viewBox="0 0 48 48" width="52%"><path d="M8,18h8l11,-9v30l-11,-9h-8z" fill="#fff"/><path d="M33,17q5,7 0,14M38,12q9,12 0,24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg></button>
+        <div id="math-feedback" style="display:none" class="correct-msg"></div>
+      </div>
+      <div class="answer-grid" id="math-options"></div>
+    </div>
+  </section>
+</div>
+
+<div class="made-by">Skapad av: David Hefner</div>
+<div id="fx"></div>
+
+<!-- Ord, meningar, födelsedagar, mattetal och temaväljare (delas av alla teman) -->
+<script src="audio/voices.js"></script>
+<script src="content.js"></script>
+<script>
+// ===================== PROFILER =====================
+var PROFILES={
+  lily:{name:"Lily",emoji:"🌸",color:"#6b4a9c"},
+  alice:{name:"Alice",emoji:"✨",color:"#6b4a9c"},
+  bo:{name:"Bo",emoji:"🦖",color:"#6b4a9c"}
+};
+
+// ===================== STATE =====================
+var currentProfile=null,audioCtx=null;
+var letterScore=0,letterFirstTry=true,targetLetter="",letterLocked=false;
+var wordScore=0,wordFirstTry=true,wordIdx=0,wordTyped="",wordLocked=false,shuffledWords=[];
+var readScore=0,readFirstTry=true,readIdx=0,readTyped="",readLocked=false,shuffledSentences=[];
+var mathScore=0,mathFirstTry=true,mathLocked=false,mathTask=null;
+function level(){return levelFor(currentProfile)}
+
+// ===================== LJUD =====================
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function playNotes(notes,type,vol,gap){
+  try{var c=getAudioCtx(),t0=c.currentTime;
+    notes.forEach(function(n,i){var o=c.createOscillator(),g=c.createGain(),t=t0+i*(gap||.09);
+      o.type=type||'sine';o.connect(g);g.connect(c.destination);o.frequency.setValueAtTime(n[0],t);
+      g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+n[1]);o.start(t);o.stop(t+n[1])});
+  }catch(e){}
+}
+function playClick(){playNotes([[440,.08]],'square',.1)}
+function playCorrect(){playNotes([[523,.12],[659,.12],[784,.12],[1047,.25]],'sine',.22)}
+function playWrong(){
+  try{var c=getAudioCtx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+    o.type='sawtooth';o.connect(g);g.connect(c.destination);
+    o.frequency.setValueAtTime(220,t);o.frequency.linearRampToValueAtTime(150,t+.3);
+    g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}catch(e){}
+}
+function playStar(){playNotes([[523,.18],[659,.18],[784,.18],[1047,.18],[1319,.18],[1568,.3]],'sine',.2,.08)}
+
+// ===================== TAL =====================
+function initVoices(){if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()}}}
+// speakText (rösten) finns i content.js och delas av alla teman
+function speakLetter(letter){if(currentProfile&&level()<=5)speakText(letterSay(letter),0.6)}
+function speakCurrentWord(){if(wordIdx<shuffledWords.length)speakText(shuffledWords[wordIdx].word,0.6)}
+function speakCurrentSentence(){if(readIdx<shuffledSentences.length)speakText(shuffledSentences[readIdx].text,0.7)}
+function speakCurrentMath(){if(mathTask)speakText(mathTask.say,0.7)}
+
+// ===================== HJÄLPARE =====================
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t}return b}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function showScreen(id){
+  var s=document.querySelectorAll('.screen');for(var i=0;i<s.length;i++)s[i].classList.remove('active');
+  document.getElementById('screen-'+id).classList.add('active');
+  document.body.classList.toggle('in-game',['letters','words','read','math'].indexOf(id)>=0);
+  if(id==='menu')setupMenu();
+}
+
+// ===================== BJÖRNEN, BUSKEN OCH KORGEN =====================
+// Allt är ritat i SVG. Björnen sitter bredvid busken; varje löst uppgift flyttar ett bär från
+// busken till korgen. Tio bär = full korg = björnkalas, sedan börjar korgen om.
+var berries=0,partyOn=false;
+function berry(x,y,s,cls){
+  var h='<g transform="translate('+x+','+y+') scale('+s+')"><g class="'+(cls||'')+'">';
+  [[0,-15],[-13,-9],[13,-9],[-17,4],[0,1],[17,4],[-10,16],[10,16],[0,27]].forEach(function(p){
+    h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="11" fill="#3b2358"/><circle cx="'+(p[0]-1)+'" cy="'+(p[1]-1.5)+'" r="8.5" fill="#5a3a86"/><circle cx="'+(p[0]-3.5)+'" cy="'+(p[1]-4)+'" r="2.6" fill="#8d6cc0"/>'});
+  return h+'<path d="M0,-22 q-16,-10 -20,2 q12,6 20,0 q8,6 20,0 q-4,-12 -20,-2z M-2,-22 q0,-10 5,-14 l4,2 q-5,5 -4,12z" fill="#5f9a4b"/></g></g>';
+}
+var BERRY_SVG='<svg viewBox="-32 -40 64 80">'+berry(0,0,1)+'</svg>';
+function leaf(x,y,s,rot,c,d){return '<g transform="translate('+x+','+y+') rotate('+rot+') scale('+s+')"><path d="M0,0 C18,-26 52,-26 74,0 C52,26 18,26 0,0z" fill="'+c+'"/><path d="M4,0H64M22,0l12,-11M22,0l12,11M40,0l10,-9M40,0l10,9" stroke="'+d+'" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>'}
+function buildScene(){
+  var i,x,k,h='<svg class="bg" viewBox="0 0 1080 810" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="#cfeaf2"/><stop offset="1" stop-color="#fdf3d8"/></linearGradient></defs><rect width="1080" height="810" fill="url(#sk)"/>';
+  for(i=0;i<12;i++){x=i*100-10;k=230+(i*61)%90;h+='<path d="M'+x+',570 l62,-'+k+' l62,'+k+'z" fill="'+(i%2?'#a9cfae':'#bcdcbc')+'"/>'}
+  h+='<path d="M0,520 Q270,450 560,520 T1080,500V810H0z" fill="#9ccb7f"/><path d="M0,640 Q300,570 620,640 T1080,620V810H0z" fill="#7fb868"/></svg>';
+  h+='<svg id="sun" viewBox="0 0 100 100"><g class="rays">';
+  for(i=0;i<12;i++)h+='<rect x="47" y="1" width="6" height="13" rx="3" fill="#ffdc7c" transform="rotate('+i*30+' 50 50)"/>';
+  h+='</g><circle cx="50" cy="50" r="31" fill="#ffdc7c"/></svg>';
+  // busken
+  var c=['#5d9a55','#4b8747'];h+='<svg id="bush" viewBox="-235 -225 470 330"><g class="sway">';
+  [[-120,-40,95],[0,-95,120],[125,-35,95],[-55,-10,105],[60,-5,105]].forEach(function(p,j){h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="'+c[j%2]+'"/>'});
+  [[-170,-70,20],[-110,-110,-30],[-60,-170,10],[-20,-60,40],[30,-120,-20],[60,-190,30],[110,-120,10],[150,-70,60],[-140,0,-15],[-60,20,20],[30,20,-30],[100,0,15],[-20,-210,0]].forEach(function(p){h+=leaf(p[0],p[1],.5,p[2],'#79b567','#4b8747')});
+  [[-140,-50],[-68,-120],[15,-165],[92,-95],[165,-35],[-15,-60],[-90,25],[60,0]].forEach(function(p){h+=berry(p[0],p[1],.9,'b')});
+  h+='</g></svg>';
+  // björnen
+  var f='#a9744a',d='#946240',m='#f0d5b0',pk='#e9a08c',n='#2d2026';
+  h+='<svg id="bear" viewBox="-150 -175 300 445"><g class="body"><ellipse cx="0" cy="150" rx="98" ry="104" fill="'+f+'"/><ellipse cx="0" cy="166" rx="62" ry="72" fill="'+m+'"/>'+
+   '<ellipse cx="-62" cy="240" rx="40" ry="27" fill="'+d+'"/><ellipse cx="62" cy="240" rx="40" ry="27" fill="'+d+'"/><ellipse cx="-62" cy="243" rx="20" ry="13" fill="'+m+'"/><ellipse cx="62" cy="243" rx="20" ry="13" fill="'+m+'"/>'+
+   '<path d="M-84,106 Q-128,150 -88,192" stroke="'+d+'" stroke-width="40" fill="none" stroke-linecap="round"/></g>'+
+   '<g class="arm"><path d="M84,112 Q126,100 124,56" stroke="'+d+'" stroke-width="40" fill="none" stroke-linecap="round"/></g>'+
+   '<g class="head"><circle cx="-72" cy="-62" r="33" fill="'+f+'"/><circle cx="72" cy="-62" r="33" fill="'+f+'"/><circle cx="-72" cy="-60" r="17" fill="'+pk+'"/><circle cx="72" cy="-60" r="17" fill="'+pk+'"/>'+
+   '<ellipse cx="0" cy="0" rx="106" ry="94" fill="'+f+'"/><ellipse cx="0" cy="34" rx="50" ry="39" fill="'+m+'"/><ellipse cx="0" cy="17" rx="17" ry="12" fill="'+n+'"/><path d="M0,28v11M-19,42q19,19 38,0" stroke="'+n+'" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+   '<circle cx="-43" cy="-10" r="10" fill="'+n+'"/><circle cx="43" cy="-10" r="10" fill="'+n+'"/><circle cx="-40" cy="-14" r="3.4" fill="#fff"/><circle cx="46" cy="-14" r="3.4" fill="#fff"/>'+
+   '<g class="lids"><circle cx="-43" cy="-10" r="12" fill="'+f+'"/><circle cx="43" cy="-10" r="12" fill="'+f+'"/><path d="M-53,-8q10,7 20,0M33,-8q10,7 20,0" stroke="'+n+'" stroke-width="4" fill="none" stroke-linecap="round"/></g>'+
+   '<ellipse cx="-68" cy="20" rx="15" ry="10" fill="'+pk+'" opacity=".8"/><ellipse cx="68" cy="20" rx="15" ry="10" fill="'+pk+'" opacity=".8"/>'+
+   '<g class="hat"><path d="M-36,-82 L0,-160 L36,-82 Q0,-68 -36,-82z" fill="#6b4a9c"/><path d="M-24,-108 L18,-122M-32,-90 L28,-100" stroke="#ffdc7c" stroke-width="7"/><circle cx="0" cy="-160" r="12" fill="#ffdc7c"/></g></g></svg>';
+  // korgen: tio bär, de bakre raderna ritas först
+  h+='<svg id="basket" viewBox="-110 -100 220 210"><path d="M-78,0 C-78,-125 78,-125 78,0" fill="none" stroke="#a8713a" stroke-width="12"/>';
+  var pos=[[-48,-4],[0,-6],[48,-4],[-25,-14],[25,-14],[-42,-32],[42,-32],[0,-36],[-20,-52],[20,-52]];
+  for(i=9;i>=0;i--)h+=berry(pos[i][0],pos[i][1],.85,'in" data-i="'+i);
+  h+='<path d="M-94,4H94L74,92Q72,102 60,102H-60Q-72,102 -74,92Z" fill="#d39a58"/>';
+  for(var r=0;r<3;r++)for(i=0;i<7;i++)h+='<rect x="'+(-78+r*5+i*(156-r*10)/7+(r%2?6:0))+'" y="'+(24+r*25)+'" width="'+(14-r)+'" height="16" rx="5" fill="#a8713a" opacity=".55"/>';
+  h+='<rect x="-100" y="-6" width="200" height="20" rx="10" fill="#e8b878"/></svg>';
+  // vimplar till kalaset
+  h+='<svg id="garland" viewBox="0 0 1080 170" preserveAspectRatio="none"><path d="M0,10 Q540,180 1080,10" stroke="#946240" stroke-width="4" fill="none"/>';
+  for(i=0;i<18;i++){var t=(i+.5)/18,gx=t*1080,gy=10+340*t*(1-t)*.5*2*.5;h+='<path d="M'+(gx-20)+','+gy+'h40l-20,46z" fill="'+['#6b4a9c','#ffdc7c','#5fae6a','#e9a08c'][i%4]+'"/>'}
+  document.getElementById('scene').innerHTML=h+'</svg>';
+  document.querySelectorAll('.bb').forEach(function(e){e.innerHTML=new Array(+e.getAttribute('data-n')+1).join(BERRY_SVG)});
+  tap('bear',function(){playNotes([[392,.12],[523,.18]],'sine',.14,.1);bearWave();part('.head',[{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(6deg)'},{transform:'none'}],700)});
+  tap('bush',function(){playNotes([[700,.05],[900,.05],[760,.05]],'triangle',.05,.05);
+    document.getElementById('bush').animate([{transform:'none'},{transform:'rotate(-2deg)'},{transform:'rotate(2deg)'},{transform:'none'}],{duration:450})});
+  tap('basket',function(){playNotes([[330,.1],[440,.12]],'triangle',.14,.08);
+    document.getElementById('basket').animate([{transform:'none'},{transform:'translateY(-14px) rotate(-3deg)'},{transform:'none'}],{duration:400,easing:'ease-out'})});
+  tap('sun',function(){playNotes([[784,.15],[988,.2]],'sine',.1,.1);
+    document.getElementById('sun').animate([{transform:'none'},{transform:'scale(1.15) rotate(25deg)'},{transform:'none'}],{duration:700,easing:'ease-in-out'})});
+  renderBerries();
+}
+function tap(id,f){document.getElementById(id).addEventListener('click',f)}
+function part(sel,frames,ms){var e=document.querySelector('#bear '+sel);if(e)e.animate(frames,{duration:ms,easing:'ease-in-out'})}
+function bearWave(){part('.arm',[{transform:'none'},{transform:'rotate(-28deg)'},{transform:'rotate(8deg)'},{transform:'rotate(-28deg)'},{transform:'none'}],1100)}
+function renderBerries(){
+  var n=partyOn?10:berries;
+  document.querySelectorAll('#basket .in').forEach(function(e){e.classList.toggle('on',+e.getAttribute('data-i')<n)});
+  document.querySelectorAll('.score-area').forEach(function(a){
+    if(!a.children.length)a.innerHTML=new Array(11).join(BERRY_SVG);
+    for(var i=0;i<10;i++)a.children[i].classList.toggle('on',i<n)});
+}
+// Ett bär flyger från busken till korgen (på mobilen: till raden uppe till höger)
+function addBerry(){
+  if(partyOn)return; // korgen är redan full, kalaset pågår
+  berries++;var no=berries,bs=document.querySelectorAll('#bush .b'),b=bs[no%bs.length],from=b.getBoundingClientRect(),
+    ba=document.getElementById('basket').getBoundingClientRect(),row=document.querySelector('.screen.active .score-area'),to;
+  if(ba.width)to={x:ba.left+ba.width/2,y:ba.top+ba.height*.35};
+  else if(row){var q=row.children[no-1].getBoundingClientRect();to={x:q.left+q.width/2,y:q.top+q.height/2}}
+  if(no===10)partyOn=true;
+  function land(){renderBerries();playNotes([[620,.08]],'sine',.12);if(no===10)party()}
+  if(!to){land();return}
+  b.animate([{opacity:0,transform:'scale(.2)'},{opacity:0,transform:'scale(.2)',offset:.5},{opacity:1,transform:'none'}],{duration:1600}); // ett nytt växer ut
+  part('.arm',[{transform:'none'},{transform:'rotate(24deg)',offset:.3},{transform:'rotate(-34deg)',offset:.65},{transform:'none'}],900);
+  var d=document.createElement('div');d.className='fly';d.innerHTML=BERRY_SVG;document.body.appendChild(d);
+  var x=from.left+from.width/2,y=from.top+from.height/2,top=Math.min(y,to.y)-innerHeight*.12;
+  var a=d.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+(x+to.x)/2+'px,'+top+'px) rotate(-160deg)',easing:'ease-in'},{transform:'translate('+to.x+'px,'+to.y+'px) rotate(-360deg)'}],{duration:800,easing:'ease-out'});
+  a.onfinish=function(){d.remove();if(berries>=no)land()}; // byttes nivån under tiden räknas bäret inte
+}
+function party(){
+  var bear=document.getElementById('bear'),g=document.getElementById('garland');
+  bear.classList.add('party');g.classList.add('on');playStar();showConfetti('',true);scoreFloatUp('Björnkalas!');
+  setTimeout(function(){
+    bear.classList.remove('party');g.classList.remove('on');
+    if(partyOn){partyOn=false;berries=0;renderBerries()}
+  },4500);
+}
+
+// ===================== EFFEKTER =====================
+// Små blad och bär som singlar ner
+function showConfetti(_id,big){
+  var fx=document.getElementById('fx'),n=big?46:12;
+  for(var i=0;i<n;i++){
+    var d=document.createElement('div'),z=(big?26:18)+Math.random()*16;d.className='confetti-piece';
+    d.style.cssText='left:'+(Math.random()*100)+'vw;width:'+z+'px;height:'+z+'px';
+    d.innerHTML=big&&i%3?BERRY_SVG:'<svg viewBox="0 -28 76 56">'+leaf(1,0,1,0,i%2?'#79b567':'#5d9a55','#4b8747')+'</svg>';
+    fx.appendChild(d);
+    var a=d.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate('+((Math.random()-.5)*200)+'px,112vh) rotate('+((Math.random()-.5)*700)+'deg)'}],
+      {duration:(big?2600:1900)+Math.random()*900,delay:Math.random()*(big?900:300),easing:'cubic-bezier(.3,.4,.6,1)',fill:'both'});
+    a.onfinish=(function(el){return function(){el.remove()}})(d);
+  }
+}
+
+function scoreFloatUp(text){
+  var d=document.createElement('div');d.className='float-text';d.textContent=text;document.body.appendChild(d);
+  var a=d.animate([{transform:'translate(-50%,0) scale(.3)',opacity:0},{transform:'translate(-50%,0) scale(1.15)',opacity:1,offset:.25},{transform:'translate(-50%,-10px) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-70px) scale(1.2)',opacity:0}],{duration:1800,easing:'ease-out'});
+  a.onfinish=function(){d.remove()};
+}
+// Poängen är bären i korgen – raden uppe till höger visar samma sak (på mobilen syns inte korgen)
+function renderStars(){renderBerries()}
+// ===================== PROFIL & MENY =====================
+function selectProfile(key){
+  currentProfile=key;var p=PROFILES[key];
+  document.body.setAttribute('data-profile',key);
+  berries=0;partyOn=false;renderBerries();
+  try{getAudioCtx().resume()}catch(e){}
+  showScreen('menu');
+  setTimeout(function(){speakText('hej '+p.name,0.9)},300);bearWave();
+}
+function setupMenu(){
+  var easy=level()<=5,items=document.getElementById('menu-items'),modes=[];items.innerHTML='';
+  if(easy)modes.push({id:'letters',icon:'A',label:'Bokstäver',desc:'Lyssna och hitta rätt'});
+  modes.push({id:'words',icon:'BIL',label:'Skriv ord',desc:easy?'Stava korta ord':'Stava långa ord'});
+  if(level()>=5)modes.push({id:'read',icon:'Aa…',label:easy?'Läs meningar':'Skriv meningar',desc:easy?'Korta meningar':'Längre meningar'});
+  modes.push({id:'math',icon:'1+2',label:'Matte',desc:easy?'Plus och lite minus':'Plus, minus och gånger'});
+  modes.forEach(function(m,i){
+    var b=document.createElement('button');b.className='card menu-btn';
+    b.style.animation='popIn .45s '+(.1+i*.07)+'s var(--spring) both';
+    b.onclick=function(){startGame(m.id)};
+    b.innerHTML='<span class="ico l'+m.icon.length+'">'+m.icon+'</span><span class="label">'+m.label+'</span><span class="desc">'+m.desc+'</span>';
+    items.appendChild(b);
+  });
+}
+// ===================== SPEL =====================
+function startGame(mode){
+  var c=CONTENT[level()];
+  ['letter-stars','word-stars','read-stars','math-stars'].forEach(function(id){document.getElementById(id).setAttribute('data-earned',0)});
+  if(mode==='letters'){letterScore=0;initLetterRound()}
+  else if(mode==='words'){wordScore=0;wordIdx=0;wordTyped="";shuffledWords=shuffle(c.words.slice());initWordRound(true)}
+  else if(mode==='read'){readScore=0;readIdx=0;readTyped="";shuffledSentences=shuffle(c.sentences.slice());initReadRound()}
+  else if(mode==='math'){mathScore=0;initMathRound()}
+  showScreen(mode);
+}
+function celebrate(score,firstTry,e,fbId,good,almost,cardId){
+  var fb=document.getElementById(fbId);
+  fb.textContent=pick(firstTry?good:almost);fb.className='correct-msg '+(firstTry?'good':'almost');fb.style.display='block';
+  var card=document.getElementById(cardId);card.classList.remove('correct-flash');void card.offsetWidth;card.classList.add('correct-flash');
+  // varje löst uppgift ger ett bär, även om det tog några försök
+  playCorrect();addBerry();if(firstTry)showConfetti('',false);
+}
+function makeOpt(txt,idx,onClick){
+  var b=document.createElement('button');b.className='opt';b.textContent=txt;
+  b.style.animation='popIn .45s '+(idx*.07)+'s var(--spring) both';
+  b.onclick=function(e){onClick(b,e)};return b;
+}
+function markWrong(btn){btn.style.animation='';btn.classList.remove('wrong');void btn.offsetWidth;btn.classList.add('wrong');setTimeout(function(){btn.classList.remove('wrong')},500)}
+
+// bokstäver
+function initLetterRound(){
+  var c=CONTENT[level()];
+  letterLocked=false;letterFirstTry=true;targetLetter=pick(c.letters);renderLetterToggle();
+  var arr=letterChoices(c);
+  document.getElementById('target-letter').textContent=targetLetter;
+  document.getElementById('letter-feedback').style.display='none';
+  renderStars('letter-stars','letter-score-num',letterScore);
+  var grid=document.getElementById('letter-options');grid.innerHTML='';
+  shuffle(arr).forEach(function(l,i){grid.appendChild(makeOpt(l,i,function(b,e){guessLetter(l,b,e)}))});
+  setTimeout(speakTargetLetter,400);
+}
+function guessLetter(letter,btn,e){
+  if(letterLocked)return;playClick();speakLetter(letter);
+  if(letter===targetLetter){
+    letterLocked=true;if(letterFirstTry)letterScore++;
+    btn.style.animation='';btn.classList.add('correct');
+    renderStars('letter-stars','letter-score-num',letterScore);
+    celebrate(letterScore,letterFirstTry,e,'letter-feedback',['Rätt!','Super!','Bra jobbat!','Jättebra!','Fantastiskt!'],['Nu blev det rätt!','Bra kämpat!'],'card-letters');
+    setTimeout(initLetterRound,1400);
+  }else{letterFirstTry=false;playWrong();markWrong(btn)}
+}
+
+// ord
+function initWordRound(speakNow){
+  if(wordIdx>=shuffledWords.length){shuffledWords=shuffle(shuffledWords);wordIdx=0}
+  var cur=shuffledWords[wordIdx];wordTyped="";wordLocked=false;wordFirstTry=true;
+  document.getElementById('word-image').textContent=cur.hint;
+  renderStars('word-stars','word-score-num',wordScore);
+  document.getElementById('word-feedback').style.display='none';
+  document.getElementById('word-tap-hint').style.display=level()<=5?'block':'none';
+  renderWordSlots(cur.word);buildWordKeyboard(cur.word);
+  if(speakNow)setTimeout(speakCurrentWord,350);
+}
+function renderWordSlots(target){
+  var el=document.getElementById('word-slots');el.innerHTML='';
+  for(var i=0;i<target.length;i++){var d=document.createElement('div');d.className='letter-slot';
+    if(i<wordTyped.length){d.classList.add('typed');d.textContent=wordTyped[i]}
+    else if(i===wordTyped.length)d.classList.add('current');
+    el.appendChild(d)}
+}
+function qwertyRows(){return [["Q","W","E","R","T","Y","U","I","O","P","Å"],["A","S","D","F","G","H","J","K","L","Ö","Ä"],["Z","X","C","V","B","N","M"]]}
+function buildWordKeyboard(target){
+  var c=CONTENT[level()],el=document.getElementById('word-keyboard');el.innerHTML='';
+  if(level()<=5){
+    var keys=[];for(var i=0;i<target.length;i++)if(keys.indexOf(target[i])<0)keys.push(target[i]);
+    var want=Math.min(8,target.length+(c.extraKeys||4));while(keys.length<want){var r=pick(c.letters);if(keys.indexOf(r)<0)keys.push(r)}
+    var div=document.createElement('div');div.className='simple-kb';
+    shuffle(keys).forEach(function(k,i){var b=makeOpt(k,i,function(b,e){wordKeyPress(k,e,b)});b.classList.add('simple-key');div.appendChild(b)});
+    el.appendChild(div);
+  }else{
+    qwertyRows().forEach(function(row){var div=document.createElement('div');div.className='kb-row';
+      row.forEach(function(k){var b=document.createElement('button');b.className='opt kb-key';b.textContent=k;b.onclick=function(e){wordKeyPress(k,e,b)};div.appendChild(b)});
+      el.appendChild(div)});
+  }
+}
+function wordKeyPress(key,e,btn){
+  if(wordLocked)return;playClick();speakLetter(key);
+  var target=shuffledWords[wordIdx].word,n=wordTyped+key;
+  if(target.indexOf(n)===0){
+    wordTyped=n;renderWordSlots(target);
+    if(wordTyped===target){
+      wordLocked=true;if(wordFirstTry)wordScore++;
+      renderStars('word-stars','word-score-num',wordScore);
+      celebrate(wordScore,wordFirstTry,e,'word-feedback',['Bra jobbat!','Jättebra!','Super!','Fantastiskt!','Perfekt!'],['Nu blev det rätt!'],'card-words');
+      speakText(target,0.6,function(){wordIdx++;initWordRound(false);setTimeout(speakCurrentWord,400)});
+    }
+  }else{wordFirstTry=false;playWrong();if(btn)markWrong(btn)}
+}
+
+// meningar
+function initReadRound(){
+  if(readIdx>=shuffledSentences.length){shuffledSentences=shuffle(shuffledSentences);readIdx=0}
+  var cur=shuffledSentences[readIdx];readTyped="";readLocked=false;readFirstTry=true;
+  document.getElementById('read-emoji').textContent=cur.emoji;
+  renderReadTarget();
+  renderStars('read-stars','read-score-num',readScore);
+  document.getElementById('read-feedback').style.display='none';
+  renderReadTyped();buildReadKeyboard();
+  setTimeout(speakCurrentSentence,350);
+}
+function renderReadTyped(){
+  var el=document.getElementById('read-typed'),col=PROFILES[currentProfile].color;
+  if(readTyped===""){el.innerHTML='<span class="cursor" style="color:'+col+'">|</span>';el.className='typed-display'}
+  else{el.textContent=readTyped;el.className='typed-display has-text';
+    if(!readLocked){var c=document.createElement('span');c.className='cursor';c.style.color=col;c.textContent='|';el.appendChild(c)}}
+  if(readLocked)el.className='typed-display correct-border';
+}
+function buildReadKeyboard(){
+  var el=document.getElementById('read-keyboard');el.innerHTML='';
+  qwertyRows().forEach(function(row){var div=document.createElement('div');div.className='kb-row';
+    row.forEach(function(k){var b=document.createElement('button');b.className='opt kb-key';b.textContent=k;b.onclick=function(e){readKeyPress(k,e,b)};div.appendChild(b)});
+    el.appendChild(div)});
+  if(level()>=6){var bot=document.createElement('div');bot.className='kb-row';
+    var sp=document.createElement('button');sp.className='opt kb-key space';sp.textContent='mellanslag';
+    sp.onclick=function(e){readKeyPress(' ',e,sp)};bot.appendChild(sp);el.appendChild(bot)}
+}
+function readKeyPress(key,e,btn){
+  if(readLocked)return;playClick();if(key!==' ')speakLetter(key);
+  var target=shuffledSentences[readIdx].text,n=readTyped+key;
+  if(level()<=5){while(n.length<target.length&&target[n.length]===' ')n+=' '}
+  if(target.indexOf(n)===0){
+    readTyped=n;renderReadTyped();
+    if(readTyped===target){
+      readLocked=true;renderReadTarget();if(readFirstTry)readScore++;
+      renderStars('read-stars','read-score-num',readScore);renderReadTyped();
+      celebrate(readScore,readFirstTry,e,'read-feedback',['Fantastiskt!','Jättebra!','Super skrivet!','Wow, perfekt!','Bra jobbat!'],['Nu blev det rätt!'],'card-read');
+      speakText(target,0.7,function(){readIdx++;initReadRound()});
+    }
+  }else{readFirstTry=false;playWrong();if(btn)markWrong(btn)}
+}
+
+// matte
+function mathProblemHTML(t,solved){
+  var box=solved?'<span style="color:var(--good-dark)">'+t.answer+'</span>':'<span class="answer-box">&nbsp;</span>';
+  if(t.missing)return t.a+' <span class="operator">+</span> '+box+' <span class="equals">=</span> '+t.total;
+  return t.a+' <span class="operator">'+t.op+'</span> '+t.b+' <span class="equals">=</span> '+box;
+}
+function initMathRound(){
+  mathLocked=false;mathFirstTry=true;
+  var emoji=pick(MATH_EMOJIS),t=mathTask=makeMathTask(level(),emoji);
+  renderStars('math-stars','math-score-num',mathScore);
+  document.getElementById('math-feedback').style.display='none';
+  document.getElementById('math-hint').textContent=t.hint;
+  var mp=document.getElementById('math-problem');mp.innerHTML=mathProblemHTML(t,false);mp.onclick=speakCurrentMath;
+  var vis=document.getElementById('math-visual');vis.innerHTML='';vis.onclick=speakCurrentMath;
+  // varje emoji i en egen span – annars kan raden inte brytas mellan vissa emojis (t.ex. ⭐) och spiller ut ur rutan
+  function group(n){var g=document.createElement('span');g.className='group';for(var i=0;i<n;i++){var s=document.createElement('span');s.textContent=emoji;g.appendChild(s)}return g}
+  function sym(s){var o=document.createElement('span');o.className='op-symbol';o.textContent=s;return o}
+  if(t.missing){
+    vis.appendChild(group(t.a));vis.appendChild(sym('+'));
+    var q=document.createElement('span');q.className='group q';q.textContent='?';vis.appendChild(q);
+    var lbl=document.createElement('div');lbl.className='multiply-label';lbl.textContent='Tillsammans ska det bli '+t.total;vis.appendChild(lbl);
+  }else if(t.op==='×'){for(var g=0;g<t.a;g++)vis.appendChild(group(t.b))}
+  else if(t.op==='+'){vis.appendChild(group(t.a));vis.appendChild(sym('+'));vis.appendChild(group(t.b))}
+  else{var g1=document.createElement('span');g1.className='group';
+    for(var i=0;i<t.a;i++){var s=document.createElement('span');s.textContent=emoji;if(i>=t.a-t.b){s.style.opacity='.22';s.style.filter='grayscale(1)'}g1.appendChild(s)}
+    vis.appendChild(g1);var lbl2=document.createElement('div');lbl2.className='multiply-label';lbl2.textContent=t.a+' st – ta bort '+t.b+' st';vis.appendChild(lbl2)}
+  var many=t.op==='×'?t.a*t.b:(t.op==='+'?t.a+(t.missing?0:t.b):t.a);
+  vis.style.flexWrap=(t.op==='+'&&!t.missing)?'nowrap':'';
+  vis.style.fontSize=many>14?'clamp(.9rem,2.8vh,1.3rem)':'';
+  var oc=document.getElementById('math-options');oc.innerHTML='';
+  shuffle(t.options).forEach(function(o,i){oc.appendChild(makeOpt(o,i,function(b,e){guessMath(o,b,e)}))});
+  setTimeout(speakCurrentMath,500);
+}
+function guessMath(guess,btn,e){
+  if(mathLocked)return;playClick();
+  if(guess===mathTask.answer){
+    mathLocked=true;if(mathFirstTry)mathScore++;
+    btn.style.animation='';btn.classList.add('correct');
+    document.getElementById('math-problem').innerHTML=mathProblemHTML(mathTask,true);
+    renderStars('math-stars','math-score-num',mathScore);
+    celebrate(mathScore,mathFirstTry,e,'math-feedback',['Rätt!','Supermatematiker!','Bra räknat!','Fantastiskt!','Perfekt!'],['Nu blev det rätt!'],'card-math');
+    speakText(mathTask.sayAnswer,0.7,initMathRound);
+  }else{mathFirstTry=false;playWrong();markWrong(btn)}
+}
+
+var HINT_PREFIX='';
+// ===================== DÖLJ MENINGEN (diktamen) =====================
+// Nivå 6 kan välja att dölja meningen och skriva efter det rösten läser upp.
+// Valet sparas per barn i webbläsaren.
+function hideKey(){return 'abcHideSentence_'+currentProfile}
+function sentenceHidden(){try{return level()>=6&&localStorage.getItem(hideKey())==='1'}catch(e){return false}}
+function renderReadTarget(){
+  var cur=shuffledSentences[readIdx],el=document.getElementById('read-target'),btn=document.getElementById('read-toggle');
+  var hidden=sentenceHidden()&&!readLocked;
+  // dold mening visas som streck – ett per bokstav – så man ser hur långa orden är
+  el.textContent=hidden?cur.text.split(' ').map(function(w){return w.replace(/./g,'_')}).join('   '):cur.text;
+  el.classList.toggle('hidden-text',hidden);
+  btn.style.display=level()>=6?'':'none';
+  btn.textContent=sentenceHidden()?'👁️ Visa texten':'🙈 Dölj texten';
+  document.getElementById('read-hint-text').textContent=HINT_PREFIX+(level()<=5?'Skriv av meningen (mellanslag kommer av sig själv):':(hidden?'Lyssna och skriv meningen:':'Skriv av meningen:'));
+}
+function toggleHideSentence(){
+  try{localStorage.setItem(hideKey(),sentenceHidden()?'0':'1')}catch(e){}
+  renderReadTarget();
+  if(sentenceHidden())speakCurrentSentence();
+}
+
+// ===================== START =====================
+buildScene();initVoices();
+document.getElementById('age-lily').textContent=ageLabel('lily');
+document.getElementById('age-alice').textContent=ageLabel('alice');
+document.getElementById('age-bo').textContent=ageLabel('bo');
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/AliceLily/sw.js').catch(function(){})})}
+</script>
+</body>
+</html>

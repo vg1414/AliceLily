@@ -11,7 +11,8 @@
 <title>ABC & 123</title>
 <script>
 // Öppna det tema man valde senast (Papper / Squishy / Turbo) – körs direkt så att den klassiska sidan inte blinkar förbi
-try{var _t=localStorage.getItem('abcTheme');if(_t==='paper')location.replace('paper.html'+location.search);else if(_t==='clay')location.replace('clay.html'+location.search);else if(_t==='turbo')location.replace('turbo.html'+location.search)}catch(e){}
+// I förskoleläget sparas valet för sig, och första gången öppnas Björnbäret-temat
+try{var _bb=/[?&]forskola\b/.test(location.search),_t=localStorage.getItem(_bb?'abcTheme_bb':'abcTheme')||(_bb?'bjorn':'');if(_t==='bjorn'&&_bb)location.replace('bjorn.html'+location.search);else if(_t==='paper')location.replace('paper.html'+location.search);else if(_t==='clay')location.replace('clay.html'+location.search);else if(_t==='turbo')location.replace('turbo.html'+location.search)}catch(e){}
 </script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
