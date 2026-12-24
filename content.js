@@ -644,3 +644,185 @@ if(PRESCHOOL&&typeof document!=='undefined')document.addEventListener('DOMConten
   var orig=window.startGame;
   window.startGame=function(mode){countUse(PRESCHOOL_LEVELS[currentProfile].label+'/'+mode);return orig.apply(this,arguments)};
 });
+
+// ---------- Bilden reagerar på rätt ord ----------
+// Varje rörelse är en lista med lägen. Bilen kör ut till vänster (tonar bort) och kommer in från höger.
+var MOVES={
+  kor:['none','translateX(8%)','translateX(-175%)',['translateX(175%)',.501],'none'],
+  gupp:['none','translate(-12%,-10%) rotate(-9deg)','translate(8%,8%) rotate(8deg)','translate(-8%,-8%) rotate(-7deg)','none'],
+  hopp:['none','translateY(8%) scale(1.08,.9)','translateY(-32%) scale(.96,1.06)','translateY(6%) scale(1.06,.93)','translateY(-14%)','none'],
+  kila:['none','translateX(-30%)','translateX(28%) scaleX(-1)','translateX(-18%)','none'],
+  slingra:['none','translateX(-14%) skewX(14deg)','translateX(14%) skewX(-14deg)','translateX(-10%) skewX(10deg)','none'],
+  gunga:['none','rotate(-16deg)','rotate(14deg)','rotate(-9deg)','none'],
+  snurra:['none','rotate(180deg) scale(1.18)','rotate(360deg)'],
+  flyg:['none','translate(-14%,-30%) rotate(-10deg)','translate(18%,-12%) rotate(9deg)','translate(-6%,10%) rotate(-5deg)','none'],
+  upp:['none','translateY(8%)','translateY(-175%)',['translateY(175%)',.601],'none'],
+  dyk:['none','translateY(-18%) rotate(12deg)','translateY(150%) rotate(-24deg)','translateY(-10%) rotate(8deg)','none'],
+  blinka:['none','scaleY(.08)','none','none','scaleY(.08)','none'],
+  bladdra:['none','scaleX(.1)','scaleX(-1)','scaleX(.1)','none'],
+  fladdra:['none','scale(1.1,1.2) skewX(5deg)','scale(.95,.92) skewX(-5deg)','scale(1.08,1.18) skewX(4deg)','none'],
+  vax:['none','scale(.35)','scale(1.22)','none'],
+  gott:['none','scale(.86) rotate(-6deg)','scale(1.1) rotate(5deg)','scale(.9) rotate(-3deg)','none']
+};
+var WORD_MOVE={};
+(function(m){for(var k in m)m[k].split(' ').forEach(function(w){WORD_MOVE[w]=k})})({
+  kor:'BIL TÅG BUSS CYKEL',gupp:'BÅT ANKA PINGVIN',hopp:'FÅR KO GRIS HUND KATT GRODA KANIN HÄST BOLL LEJON',kila:'MUS SPINDEL SKO',slingra:'ORM FISK BLÄCKFISK',
+  gunga:'APA ÖRA NALLE BJÖRN ELEFANT GIRAFF KROKODIL HATT KRONA MÅNE',snurra:'SOL',flyg:'UFO FJÄRIL FÅGEL PAPEGOJA HELIKOPTER FLYGPLAN ENHÖRNING',upp:'RAKET',
+  dyk:'VAL DELFIN',blinka:'ÖGA',bladdra:'BOK',fladdra:'ELD VULKAN',vax:'ROS HUS BLOMMA HJÄRTA REGNBÅGE SKOLA SNÖGUBBE PRINSESSA IS',
+  gott:'OST RIS BÄR ÄGG KAKA GLASS ÄPPLE PÄRON TÅRTA JORDGUBBE PANNKAKA'});
+var picAnim=null;
+function movePicture(word){
+  var f=MOVES[WORD_MOVE[word]||'hopp'].map(function(x){
+    var t=typeof x==='string'?x:x[0],k={transform:t,opacity:t.indexOf('175%')>=0?0:1};
+    if(t!==x)k.offset=x[1];
+    return k});
+  if(f.length===5&&f[3].offset)f[2].offset=f[3].offset-.001; // utanför rutan: byt sida utan att synas
+  picAnim=document.getElementById('word-image').animate(f,{duration:1300,easing:'ease-in-out'});
+}
+
+// ---------- Filmen "Så här gör du" ----------
+// En hand visar den första uppgiften på riktiga knappar: lyssna, tryck på rätt svar.
+// Sedan nollställs allt och barnet gör samma sak själv. Visas för varje spel och nivå: en gång per
+// dag i förskoleläget (många delar platta), en enda gång per barn hemma. Och när man trycker på "?". Ett tryck var som helst hoppar över.
+var filmId=0,filmBox=null;
+var PAW='<svg viewBox="0 0 100 130"><path d="M31,62V21a13,13 0 0 1 26,0V54q4,-7 12,-5q6,1 7,7q5,-4 11,-1q6,3 6,10V88q0,24 -16,42H36Q30,108 14,92Q4,80 12,73q8,-6 19,5z" style="fill:var(--paw,#fff);stroke:var(--paw-kant,#33214d)" stroke-width="5" stroke-linejoin="round"/><path d="M57,56v16M76,59v14" style="stroke:var(--paw-streck,#33214d)" stroke-width="4" stroke-linecap="round"/><path d="M37,20a7,7 0 0 1 14,0v6h-14z" style="fill:var(--paw-nagel,#ffd9e4)"/></svg>';
+function filmSeen(key,mark){
+  try{
+    var day=PRESCHOOL?new Date().toLocaleDateString('sv-SE'):'hemma',store=PRESCHOOL?'abcFilm':'abcFilmHemma';
+    if(!PRESCHOOL)key=currentProfile+key;
+    var o=JSON.parse(localStorage.getItem(store)||'{}');
+    if(o.day!==day)o={day:day};
+    if(mark){o[key]=1;localStorage.setItem(store,JSON.stringify(o))}
+    return !!o[key];
+  }catch(e){return false}
+}
+function stopFilm(){
+  filmId++;
+  if(!filmBox)return;
+  filmBox.remove();filmBox=null;
+  document.querySelectorAll('#letter-options .correct,#math-options .correct').forEach(function(b){b.classList.remove('correct')});
+  // allt som handen "skrev" tas bort
+  if(activeGame==='words'&&!wordLocked){wordTyped='';renderWordSlots(shuffledWords[wordIdx].word)}
+  if(activeGame==='read'&&!readLocked){readTyped='';renderReadTyped()}
+  if(activeGame==='math'&&!mathLocked)document.getElementById('math-problem').innerHTML=mathProblemHTML(mathTask,false);
+}
+async function film(){
+  stopFilm();
+  var game=activeGame,id=filmId;if(!game)return;
+  filmSeen(game+level(),true);
+  var box=filmBox=document.createElement('div');box.id='film';box.innerHTML='<div id="paw">'+PAW+'</div>';document.body.appendChild(box);
+  box.onclick=function(e){
+    stopFilm();voiceStop();
+    var under=document.elementFromPoint(e.clientX,e.clientY),back=under&&under.closest('[aria-label="Tillbaka"]');
+    if(back)back.click();
+  };
+  var paw=box.firstChild,scr=document.getElementById('screen-'+game),px=innerWidth*.55,py=innerHeight*1.05;
+  function alive(){return id===filmId&&activeGame===game}
+  // Varje väntan avbryter filmen om den stoppats under tiden
+  async function wait(ms){await new Promise(function(r){setTimeout(r,ms)});if(!alive())throw 'stopp'}
+  async function quiet(){var t=Date.now();do{await wait(80)}while((voiceBusy||('speechSynthesis' in window&&speechSynthesis.speaking))&&Date.now()-t<5000)}
+  function at(x,y){return 'translate('+x+'px,'+y+'px)'}
+  async function go(el){
+    var q=el.getBoundingClientRect(),w=paw.offsetWidth,x=q.left+q.width/2-w*.44,y=q.top+q.height*.58,ms=Math.min(800,350+Math.hypot(x-px,y-py)*.7);
+    paw.animate([{transform:at(px,py)},{transform:at(x,y)}],{duration:ms,easing:'ease-in-out',fill:'forwards'});
+    px=x;py=y;await wait(ms+80);
+  }
+  async function press(el){
+    await go(el);
+    paw.firstChild.animate([{transform:'none'},{transform:'translateY(-9%) scale(.9)'},{transform:'none'}],{duration:360});
+    el.animate([{transform:'none'},{transform:'scale(.9)'},{transform:'none'}],{duration:360});
+    playClick();await wait(180);
+  }
+  function key(boxId,txt){return [].find.call(document.querySelectorAll('#'+boxId+' button'),function(b){return b.textContent.trim()===String(txt)})}
+  try{
+    await wait(700);await quiet();
+    paw.style.opacity=1;
+    var pic=document.getElementById(game==='words'?'word-image':'read-emoji');
+    await press(game==='words'||game==='read'?pic.closest('button')||pic:scr.querySelector('.sound-btn'));
+    ({letters:speakTargetLetter,words:speakCurrentWord,read:speakCurrentSentence,math:speakCurrentMath})[game]();
+    await quiet();await wait(250);
+    if(game==='letters'||game==='math'){
+      if(game==='math'){
+        // räkna bilderna högt när de är få
+        var pics=[].filter.call(document.querySelectorAll('#math-visual .group span'),function(x){return !x.style.opacity});
+        if(!mathTask.missing&&mathTask.op!=='×'&&pics.length===mathTask.answer&&pics.length<=6)for(var i=0;i<pics.length;i++){
+          await go(pics[i]);pics[i].animate([{transform:'none'},{transform:'scale(1.35)'},{transform:'none'}],{duration:400});
+          speakText(String(i+1),.7);await quiet();
+        }
+      }
+      var b=key(game==='letters'?'letter-options':'math-options',game==='letters'?targetLetter:mathTask.answer);
+      await press(b);b.style.animation='';b.classList.add('correct');playCorrect();
+      if(game==='math')document.getElementById('math-problem').innerHTML=mathProblemHTML(mathTask,true);
+      await wait(1200);
+    }else{
+      var text=game==='words'?shuffledWords[wordIdx].word:shuffledSentences[readIdx].text,n=game==='words'&&text.length<=4?text.length:3;
+      for(var j=0;j<n;j++){
+        if(text[j]===' '&&level()<=5){readTyped+=' ';continue} // mellanslag kommer av sig själv
+        await press(key(game==='words'?'word-keyboard':'read-keyboard',text[j]===' '?'mellanslag':text[j]));
+        if(text[j]!==' ')speakLetter(text[j]);
+        if(game==='words'){wordTyped+=text[j];renderWordSlots(text)}else{readTyped+=text[j];renderReadTyped()}
+        await wait(350);
+      }
+      if(n===text.length)playCorrect();
+      await quiet();await wait(900);
+    }
+    stopFilm();if(window.bearWave)bearWave();
+  }catch(e){if(e!=='stopp'){stopFilm();throw e}}
+}
+
+// ---------- Figuren som pratar ----------
+// Munnen (.mun i figurens SVG) rör sig bara medan ett ljud faktiskt spelas. Björnbäret har björnen,
+// de andra temana har en liten figur i spelens överkant. Tryck på den för att höra uppgiften igen.
+function mouth(x,y,s,ink){ // ink = färgen på leendet när figuren är tyst
+  return '<g transform="translate('+x+','+y+') scale('+s+')"><path class="le" d="M-19,0q19,19 38,0" stroke="'+ink+'" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+    '<g class="mun"><path d="M-19,-1q19,8 38,0q-2,26 -19,26q-17,0 -19,-26z" fill="#7a2e3a"/><path d="M-10,18q10,-10 20,0q-9,8 -20,0z" fill="#e9808a"/></g></g>';
+}
+function eyes(y,d,c){return '<circle cx="'+(50-d)+'" cy="'+y+'" r="5.5" fill="'+c+'"/><circle cx="'+(50+d)+'" cy="'+y+'" r="5.5" fill="'+c+'"/><circle cx="'+(52-d)+'" cy="'+(y-2)+'" r="1.9" fill="#fff"/><circle cx="'+(52+d)+'" cy="'+(y-2)+'" r="1.9" fill="#fff"/>'}
+function cheeks(y,d,c){return '<ellipse cx="'+(50-d)+'" cy="'+y+'" rx="6" ry="4" fill="'+c+'"/><ellipse cx="'+(50+d)+'" cy="'+y+'" rx="6" ry="4" fill="'+c+'"/>'}
+function talkFigure(){
+  var h;
+  if(window.robotHead) // Turbo: Robbo
+    h='<path d="M50,16V8" stroke="#1d2340" stroke-width="5"/><circle cx="50" cy="8" r="6" fill="#ff5a4e" stroke="#1d2340" stroke-width="3"/><rect x="3" y="38" width="12" height="24" rx="4" fill="#c7d3e0" stroke="#1d2340" stroke-width="4"/><rect x="85" y="38" width="12" height="24" rx="4" fill="#c7d3e0" stroke="#1d2340" stroke-width="4"/>'+
+      '<rect x="12" y="17" width="76" height="78" rx="20" fill="#ffd23f" stroke="#1d2340" stroke-width="5"/><rect x="22" y="28" width="56" height="30" rx="13" fill="#1d2340"/><circle cx="38" cy="43" r="7" fill="#5ff2ff"/><circle cx="62" cy="43" r="7" fill="#5ff2ff"/>'+mouth(50,69,.75,'#1d2340');
+  else if(window.blobsCheer) // Squishy: lerfigur
+    h='<defs><radialGradient id="tf" cx=".32" cy=".25" r=".9"><stop stop-color="#ffd9ea"/><stop offset=".45" stop-color="#ff9fcf"/><stop offset="1" stop-color="#e07ab4"/></radialGradient></defs><path d="M50,5C78,5 95,22 95,51C95,80 78,95 50,95C22,95 5,80 5,51C5,22 22,5 50,5z" fill="url(#tf)"/>'+eyes(43,17,'#3a2560')+cheeks(56,28,'#ff6fa8')+mouth(50,56,.75,'#3a2560');
+  else if(window.bunnyHop) // Papper: kanin
+    h='<g stroke="#e9dfd0" stroke-width="2"><ellipse cx="35" cy="22" rx="10" ry="21" fill="#fff" transform="rotate(-8 35 22)"/><ellipse cx="65" cy="22" rx="10" ry="21" fill="#fff" transform="rotate(8 65 22)"/><ellipse cx="50" cy="65" rx="37" ry="32" fill="#fff"/></g><ellipse cx="35" cy="23" rx="4.5" ry="14" fill="#ffc2d6" transform="rotate(-8 35 23)"/><ellipse cx="65" cy="23" rx="4.5" ry="14" fill="#ffc2d6" transform="rotate(8 65 23)"/>'+
+      eyes(58,16,'#3a2a4a')+cheeks(69,26,'#ffc2d6')+'<ellipse cx="50" cy="66" rx="4" ry="3" fill="#ff7fa8"/>'+mouth(50,74,.6,'#3a2a4a');
+  else // Klassisk: stjärna
+    h='<path d="M50,6L62.5,33.5L92,37L70,57.5L76,87L50,72.5L24,87L30,57.5L8,37L37.5,33.5z" fill="#ffd95a" stroke="#ffd95a" stroke-width="9" stroke-linejoin="round"/>'+eyes(46,12,'#4a2f10')+cheeks(56,21,'#ffab5c')+mouth(50,56,.6,'#4a2f10');
+  return '<svg viewBox="0 0 100 100">'+h+'</svg>';
+}
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',function(){
+  if(typeof startGame==='undefined')return;
+  var st=document.createElement('style');
+  st.textContent='#film{position:fixed;inset:0;z-index:900;cursor:pointer}'+
+    '#paw{position:absolute;left:0;top:0;width:clamp(64px,13vh,104px);opacity:0;filter:drop-shadow(0 5px 6px rgba(30,20,60,.35))}#paw svg{display:block;width:100%;overflow:visible}'+
+    '.film-btn{width:clamp(38px,6.4vh,50px);height:clamp(38px,6.4vh,50px);margin-left:12px;font-family:Fredoka,"Lilita One",sans-serif;font-weight:700;font-size:clamp(1.1rem,3.2vh,1.6rem);flex-shrink:0}'+
+    '.talk-fig{height:clamp(48px,8.6vh,72px);aspect-ratio:1;margin-left:14px;padding:0;flex-shrink:0;transition:transform .12s}.talk-fig:active{transform:scale(.92)}.talk-fig svg{display:block;width:100%;height:100%;overflow:visible}'+
+    '.pic-orb,.pic-bubble{overflow:hidden}'+
+    '.mun{opacity:0;transform-box:fill-box;transform-origin:50% 0}.talk .mun{opacity:1;animation:prata .42s linear infinite}.talk .le{opacity:0}'+
+    '@keyframes prata{0%,100%{transform:scaleY(.35)}22%{transform:scaleY(1)}45%{transform:scaleY(.5)}70%{transform:scaleY(.85)}}';
+  document.head.appendChild(st);
+  var talkUntil=0;
+  setInterval(function(){
+    if((voiceEl&&!voiceEl.paused&&voiceEl.currentTime>0)||('speechSynthesis' in window&&speechSynthesis.speaking))talkUntil=Date.now()+180; // korta bokstavsljud ska också hinna synas
+    document.body.classList.toggle('talk',Date.now()<talkUntil);
+  },90);
+  // läggs utanpå hjälpen i content.js
+  var start=window.startGame,show=window.showScreen,press=window.wordKeyPress,round=window.initWordRound;
+  window.startGame=function(mode){stopFilm();start.apply(this,arguments);if(!filmSeen(mode+level()))film()};
+  window.showScreen=function(id){if(!GAME_LOCK[id])stopFilm();return show.apply(this,arguments)};
+  window.wordKeyPress=function(){var was=wordLocked;press.apply(this,arguments);if(!was&&wordLocked)movePicture(shuffledWords[wordIdx].word)};
+  window.initWordRound=function(){if(picAnim){picAnim.cancel();picAnim=null}return round.apply(this,arguments)};
+  document.querySelectorAll('.game-top').forEach(function(t){
+    var b=document.createElement('button');b.className=t.firstElementChild.className+' film-btn';b.textContent='?';b.setAttribute('aria-label','Visa hur man gör');
+    b.onclick=film;t.firstElementChild.after(b);
+    if(!document.getElementById('bear')){
+      var f=document.createElement('button');f.className='talk-fig';f.innerHTML=talkFigure();f.setAttribute('aria-label','Lyssna igen');
+      f.onclick=function(){({letters:speakTargetLetter,words:speakCurrentWord,read:speakCurrentSentence,math:speakCurrentMath})[activeGame]()};
+      b.after(f);b=f;
+    }
+    b.style.marginRight='auto';
+  });
+});

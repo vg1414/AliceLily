@@ -48,10 +48,6 @@ button{font-family:inherit;border:none;outline:none;cursor:pointer;touch-action:
 #bear .arm{transform-origin:12% 92%}
 #bear .hat{opacity:0;transition:opacity .25s}
 #bear.party .hat{opacity:1}
-#bear .mun{opacity:0;transform-origin:50% 0}
-#bear.talk .mun{opacity:1;animation:prata .42s linear infinite}
-#bear.talk .le{opacity:0}
-@keyframes prata{0%,100%{transform:scaleY(.35)}22%{transform:scaleY(1)}45%{transform:scaleY(.5)}70%{transform:scaleY(.85)}}
 #bear.party{animation:hop .55s ease-in-out infinite}
 #basket .in{opacity:0;transition:opacity .15s}
 #basket .in.on{opacity:1}
@@ -141,7 +137,7 @@ body.in-game .made-by{display:none}
 .row-card{display:flex;align-items:center;gap:clamp(12px,3vw,40px)}
 .row-card .pic{flex-shrink:0;display:flex;flex-direction:column;align-items:center}
 .row-card .main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
-.pic-orb{width:clamp(88px,16vh,136px);height:clamp(88px,16vh,136px);border-radius:50%;display:grid;place-items:center;background:#e3f1f4;transition:transform .15s;overflow:hidden}
+.pic-orb{width:clamp(88px,16vh,136px);height:clamp(88px,16vh,136px);border-radius:50%;display:grid;place-items:center;background:#e3f1f4;transition:transform .15s}
 .pic-orb:active{transform:scale(1.06)}
 .word-image{font-size:clamp(2.8rem,9.6vh,4.9rem);line-height:1}
 .tap-hint{font-size:clamp(.72rem,1.6vh,.85rem);color:var(--ink-soft);font-weight:800;margin-top:.4em}
@@ -178,10 +174,8 @@ body.in-game .made-by{display:none}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:5; /* bakom korten, så att löven aldrig skymmer svaren */overflow:hidden}
 .confetti-piece{position:absolute;top:-50px}.confetti-piece svg{width:100%;height:100%}
 .fly{position:fixed;z-index:61;pointer-events:none;width:40px;height:48px;margin:-24px 0 0 -20px}
-#film{position:fixed;inset:0;z-index:70;cursor:pointer}
-#paw{position:absolute;left:0;top:0;width:clamp(64px,13vh,104px);opacity:0;filter:drop-shadow(0 5px 6px rgba(51,33,77,.35))}
-#paw svg{display:block;width:100%;overflow:visible}
-.film-btn{margin:0 auto 0 12px;width:clamp(38px,6.4vh,50px);height:clamp(38px,6.4vh,50px);font-family:'Fredoka';font-weight:700;font-size:clamp(1.1rem,3.2vh,1.6rem);color:var(--accent)}
+#paw{--paw:#a9744a;--paw-kant:#fffdf6;--paw-streck:#7d5233;--paw-nagel:#f0d5b0}
+.film-btn{color:var(--accent)}
 #garland{position:absolute;left:0;top:0;width:100%;height:22vh;transform:translateY(-110%);transition:transform .7s ease-out}
 #garland.on{transform:none}
 .float-text{position:fixed;left:50%;top:7vh;z-index:62;pointer-events:none;font-family:'Fredoka';font-weight:700;font-size:clamp(1.8rem,8.5vh,4.4rem);white-space:nowrap;color:var(--accent);-webkit-text-stroke:14px var(--card);paint-order:stroke fill}
@@ -699,147 +693,6 @@ function toggleHideSentence(){
   renderReadTarget();
   if(sentenceHidden())speakCurrentSentence();
 }
-
-// ===================== BJÖRNEN PRATAR =====================
-// Munnen rör sig bara medan ett ljud faktiskt spelas (Karin eller webbläsarens röst).
-var talkUntil=0;
-setInterval(function(){
-  var on=(voiceEl&&!voiceEl.paused&&voiceEl.currentTime>0)||('speechSynthesis' in window&&speechSynthesis.speaking);
-  if(on)talkUntil=Date.now()+180; // korta bokstavsljud ska också hinna synas
-  document.getElementById('bear').classList.toggle('talk',Date.now()<talkUntil);
-},90);
-
-// ===================== BILDEN REAGERAR PÅ RÄTT ORD =====================
-// Varje rörelse är en lista med lägen. Den runda rutan klipper kanten, så bilen kan köra ut
-// till vänster och komma in igen från höger.
-var MOVES={
-  kor:['none','translateX(8%)','translateX(-175%)',['translateX(175%)',.501],'none'],
-  gupp:['none','translate(-12%,-10%) rotate(-9deg)','translate(8%,8%) rotate(8deg)','translate(-8%,-8%) rotate(-7deg)','none'],
-  hopp:['none','translateY(8%) scale(1.08,.9)','translateY(-32%) scale(.96,1.06)','translateY(6%) scale(1.06,.93)','translateY(-14%)','none'],
-  kila:['none','translateX(-30%)','translateX(28%) scaleX(-1)','translateX(-18%)','none'],
-  slingra:['none','translateX(-14%) skewX(14deg)','translateX(14%) skewX(-14deg)','translateX(-10%) skewX(10deg)','none'],
-  gunga:['none','rotate(-16deg)','rotate(14deg)','rotate(-9deg)','none'],
-  snurra:['none','rotate(180deg) scale(1.18)','rotate(360deg)'],
-  flyg:['none','translate(-14%,-30%) rotate(-10deg)','translate(18%,-12%) rotate(9deg)','translate(-6%,10%) rotate(-5deg)','none'],
-  upp:['none','translateY(8%)','translateY(-175%)',['translateY(175%)',.601],'none'],
-  dyk:['none','translateY(-18%) rotate(12deg)','translateY(150%) rotate(-24deg)','translateY(-10%) rotate(8deg)','none'],
-  blinka:['none','scaleY(.08)','none','none','scaleY(.08)','none'],
-  bladdra:['none','scaleX(.1)','scaleX(-1)','scaleX(.1)','none'],
-  fladdra:['none','scale(1.1,1.2) skewX(5deg)','scale(.95,.92) skewX(-5deg)','scale(1.08,1.18) skewX(4deg)','none'],
-  vax:['none','scale(.35)','scale(1.22)','none'],
-  gott:['none','scale(.86) rotate(-6deg)','scale(1.1) rotate(5deg)','scale(.9) rotate(-3deg)','none']
-};
-var WORD_MOVE={};
-(function(m){for(var k in m)m[k].split(' ').forEach(function(w){WORD_MOVE[w]=k})})({
-  kor:'BIL TÅG BUSS CYKEL',gupp:'BÅT ANKA PINGVIN',hopp:'FÅR KO GRIS HUND KATT GRODA KANIN HÄST BOLL LEJON',kila:'MUS SPINDEL SKO',slingra:'ORM FISK BLÄCKFISK',
-  gunga:'APA ÖRA NALLE BJÖRN ELEFANT GIRAFF KROKODIL HATT KRONA MÅNE',snurra:'SOL',flyg:'UFO FJÄRIL FÅGEL PAPEGOJA HELIKOPTER FLYGPLAN ENHÖRNING',upp:'RAKET',
-  dyk:'VAL DELFIN',blinka:'ÖGA',bladdra:'BOK',fladdra:'ELD VULKAN',vax:'ROS HUS BLOMMA HJÄRTA REGNBÅGE SKOLA SNÖGUBBE PRINSESSA IS',
-  gott:'OST RIS BÄR ÄGG KAKA GLASS ÄPPLE PÄRON TÅRTA JORDGUBBE PANNKAKA'});
-var picAnim=null;
-function movePicture(word){
-  var f=MOVES[WORD_MOVE[word]||'hopp'].map(function(x){return typeof x==='string'?{transform:x}:{transform:x[0],offset:x[1]}});
-  if(f.length===5&&f[3].offset)f[2].offset=f[3].offset-.001; // utanför rutan: byt sida utan att synas
-  picAnim=document.getElementById('word-image').animate(f,{duration:1300,easing:'ease-in-out'});
-}
-
-// ===================== FILMEN "SÅ HÄR GÖR DU" =====================
-// Björnens tass visar den första uppgiften på riktiga knappar: lyssna, tryck på rätt svar.
-// Sedan nollställs allt och barnet gör samma sak själv. Visas en gång per dag för varje spel och
-// nivå, och när man trycker på "?". Ett tryck var som helst hoppar över.
-var filmId=0,filmBox=null;
-var PAW='<svg viewBox="0 0 100 130"><path d="M31,62V21a13,13 0 0 1 26,0V54q4,-7 12,-5q6,1 7,7q5,-4 11,-1q6,3 6,10V88q0,24 -16,42H36Q30,108 14,92Q4,80 12,73q8,-6 19,5z" fill="#a9744a" stroke="#fffdf6" stroke-width="5" stroke-linejoin="round"/><path d="M57,56v16M76,59v14" stroke="#7d5233" stroke-width="4" stroke-linecap="round"/><path d="M37,20a7,7 0 0 1 14,0v6h-14z" fill="#f0d5b0"/></svg>';
-function filmSeen(key,mark){
-  try{
-    var day=new Date().toLocaleDateString('sv-SE'),o=JSON.parse(localStorage.getItem('abcFilm')||'{}');
-    if(o.day!==day)o={day:day};
-    if(mark){o[key]=1;localStorage.setItem('abcFilm',JSON.stringify(o))}
-    return !!o[key];
-  }catch(e){return false}
-}
-function stopFilm(){
-  filmId++;
-  if(!filmBox)return;
-  filmBox.remove();filmBox=null;
-  document.querySelectorAll('.opt.correct').forEach(function(b){b.classList.remove('correct')});
-  // allt som tassen "skrev" tas bort
-  if(activeGame==='words'&&!wordLocked){wordTyped='';renderWordSlots(shuffledWords[wordIdx].word)}
-  if(activeGame==='read'&&!readLocked){readTyped='';renderReadTyped()}
-  if(activeGame==='math'&&!mathLocked)document.getElementById('math-problem').innerHTML=mathProblemHTML(mathTask,false);
-}
-async function film(){
-  stopFilm();
-  var game=activeGame,id=filmId;if(!game)return;
-  filmSeen(game+level(),true);
-  var box=filmBox=document.createElement('div');box.id='film';box.innerHTML='<div id="paw">'+PAW+'</div>';document.body.appendChild(box);
-  box.onclick=function(e){
-    stopFilm();voiceStop();
-    var under=document.elementFromPoint(e.clientX,e.clientY),back=under&&under.closest('[aria-label="Tillbaka"]');
-    if(back)back.click();
-  };
-  var paw=box.firstChild,scr=document.getElementById('screen-'+game),px=innerWidth*.55,py=innerHeight*1.05;
-  function alive(){return id===filmId&&activeGame===game}
-  // Varje väntan avbryter filmen om den stoppats under tiden
-  async function wait(ms){await new Promise(function(r){setTimeout(r,ms)});if(!alive())throw 'stopp'}
-  async function quiet(){var t=Date.now();do{await wait(80)}while((voiceBusy||('speechSynthesis' in window&&speechSynthesis.speaking))&&Date.now()-t<5000)}
-  function at(x,y){return 'translate('+x+'px,'+y+'px)'}
-  async function go(el){
-    var q=el.getBoundingClientRect(),w=paw.offsetWidth,x=q.left+q.width/2-w*.44,y=q.top+q.height*.58,ms=Math.min(800,350+Math.hypot(x-px,y-py)*.7);
-    paw.animate([{transform:at(px,py)},{transform:at(x,y)}],{duration:ms,easing:'ease-in-out',fill:'forwards'});
-    px=x;py=y;await wait(ms+80);
-  }
-  async function press(el){
-    await go(el);
-    paw.firstChild.animate([{transform:'none'},{transform:'translateY(-9%) scale(.9)'},{transform:'none'}],{duration:360});
-    el.animate([{transform:'none'},{transform:'scale(.9)'},{transform:'none'}],{duration:360});
-    playClick();await wait(180);
-  }
-  function key(boxId,txt){return [].find.call(document.querySelectorAll('#'+boxId+' button'),function(b){return b.textContent.trim()===String(txt)})}
-  try{
-    await wait(700);await quiet();
-    paw.style.opacity=1;
-    await press(scr.querySelector('.sound-btn,.pic-orb'));
-    ({letters:speakTargetLetter,words:speakCurrentWord,read:speakCurrentSentence,math:speakCurrentMath})[game]();
-    await quiet();await wait(250);
-    if(game==='letters'||game==='math'){
-      if(game==='math'){
-        // räkna bilderna högt när de är få
-        var pics=[].filter.call(document.querySelectorAll('#math-visual .group span'),function(x){return !x.style.opacity});
-        if(!mathTask.missing&&mathTask.op!=='×'&&pics.length===mathTask.answer&&pics.length<=6)for(var i=0;i<pics.length;i++){
-          await go(pics[i]);pics[i].animate([{transform:'none'},{transform:'scale(1.35)'},{transform:'none'}],{duration:400});
-          speakText(String(i+1),.7);await quiet();
-        }
-      }
-      var b=key(game==='letters'?'letter-options':'math-options',game==='letters'?targetLetter:mathTask.answer);
-      await press(b);b.style.animation='';b.classList.add('correct');playCorrect();
-      if(game==='math')document.getElementById('math-problem').innerHTML=mathProblemHTML(mathTask,true);
-      await wait(1200);
-    }else{
-      var text=game==='words'?shuffledWords[wordIdx].word:shuffledSentences[readIdx].text,n=game==='words'&&text.length<=4?text.length:3;
-      for(var j=0;j<n;j++){
-        if(text[j]===' '&&level()<=5){readTyped+=' ';continue} // mellanslag kommer av sig själv
-        await press(key(game==='words'?'word-keyboard':'read-keyboard',text[j]===' '?'mellanslag':text[j]));
-        if(text[j]!==' ')speakLetter(text[j]);
-        if(game==='words'){wordTyped+=text[j];renderWordSlots(text)}else{readTyped+=text[j];renderReadTyped()}
-        await wait(350);
-      }
-      if(n===text.length)playCorrect();
-      await quiet();await wait(900);
-    }
-    stopFilm();bearWave();
-  }catch(e){if(e!=='stopp'){stopFilm();throw e}}
-}
-document.addEventListener('DOMContentLoaded',function(){
-  // läggs utanpå hjälpen i content.js
-  var start=window.startGame,show=window.showScreen,press=window.wordKeyPress,round=window.initWordRound;
-  window.startGame=function(mode){stopFilm();start.apply(this,arguments);if(!filmSeen(mode+level()))film()};
-  window.showScreen=function(id){if(!GAME_LOCK[id])stopFilm();return show.apply(this,arguments)};
-  window.wordKeyPress=function(){var was=wordLocked;press.apply(this,arguments);if(!was&&wordLocked)movePicture(shuffledWords[wordIdx].word)};
-  window.initWordRound=function(){if(picAnim){picAnim.cancel();picAnim=null}return round.apply(this,arguments)};
-  document.querySelectorAll('.game-top').forEach(function(t){
-    var b=document.createElement('button');b.className='round-btn film-btn';b.textContent='?';b.setAttribute('aria-label','Visa hur man gör');
-    b.onclick=film;t.firstElementChild.after(b);
-  });
-});
 
 // ===================== START =====================
 buildScene();initVoices();
