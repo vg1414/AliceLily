@@ -1,5 +1,11 @@
 # Ändringslogg
 
+## 2026-12-24
+- Björnbäret-temat: filmen "Så här gör du". En hand visar första uppgiften (lyssna, räkna, tryck rätt), sedan gör barnet samma sak själv. En gång per dag för varje spel och nivå, och när man trycker på den nya "?"-knappen. Ett tryck hoppar över
+- Björnen rör munnen när Karin pratar
+- Bilden reagerar när ordet blir rätt: bilen kör, båten guppar, ögat blinkar (alla ord på alla nivåer)
+- Service worker v13
+
 ## 2026-12-22
 - Födelsedagarna är borttagna ur koden. De fylls i en gång per enhet under "?" och sparas bara där (visas inte i förskoleläget)
 - Rättat: rösten fortsatte med nästa uppgift i menyn när man lämnade ett spel direkt efter rätt svar
